@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="day">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haveli — Find the home that actually fits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f3eee4;--paper:rgba(251,248,242,.94);--solid:#fbf8f2;--text:#17140f;--mut:#6b6358;--line:rgba(23,20,15,.12);
+        --terra:#e2552d;--sun:#f5b335;--sage:#8fb08c;--sky:#bcd8e8;--ink:#17140f;--r:30px}
+  [data-mode="night"]{--bg:#14110d;--paper:rgba(24,20,15,.92);--solid:#1e1a14;--text:#f6efe3;--mut:#a89f90;--line:rgba(246,239,227,.14)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;overflow-x:hidden;transition:background .5s,color .5s}
+  #gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;background:#bcd8ee}
+  .mono{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+  h1,h2,h3,.disp{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.035em}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 32px;position:relative}
+  section{position:relative}
+
+  /* NAV */
+  .nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 22px;border-radius:99px;
+    background:rgba(251,248,242,.82);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 12px 40px -12px rgba(23,20,15,.25);white-space:nowrap}
+  [data-mode="night"] .nav{background:rgba(30,26,20,.85)}
+  .logo{font:800 1.35rem 'Bricolage Grotesque',sans-serif;letter-spacing:-.04em;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:8px;margin-right:14px}
+  .logo i{width:24px;height:24px;background:var(--terra);border-radius:8px 8px 8px 2px;display:block;transform:rotate(-8deg)}
+  .nav a.l{font-weight:700;font-size:.88rem;color:var(--mut);text-decoration:none;padding:9px 14px;border-radius:99px;transition:.2s}
+  .nav a.l:hover{color:var(--text);background:rgba(23,20,15,.06)}
+  .tog{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-size:1.05rem;transition:.25s}
+  .tog:hover{background:var(--sun);transform:rotate(25deg)}
+  .go{background:var(--ink);color:#fbf8f2;font-weight:700;font-size:.88rem;text-decoration:none;padding:12px 20px;border-radius:99px;transition:.25s}
+  [data-mode="night"] .go{background:var(--terra)}
+  .go:hover{background:var(--terra);transform:scale(1.04)}
+
+  /* HERO */
+  #hero{min-height:100vh;padding-top:120px;display:grid;grid-template-columns:1.02fr 1fr;gap:10px;align-items:center}
+  #hero>div{min-width:0}
+  .kicker{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:99px;background:var(--paper);border:1px solid var(--line)}
+  .kicker b{width:9px;height:9px;border-radius:50%;background:var(--terra);box-shadow:0 0 0 4px rgba(226,85,45,.2);animation:ping 1.8s infinite}
+  @keyframes ping{50%{box-shadow:0 0 0 9px rgba(226,85,45,0)}}
+  #hero h1{font-weight:800;font-size:clamp(2.8rem,6.4vw,6rem);line-height:.96;margin:26px 0 24px}
+  .hl{position:relative;display:inline-block;z-index:0;color:var(--text)}
+  .hl::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.04em;height:.42em;background:var(--sun);z-index:-1;transform:rotate(-1.5deg) skewX(-6deg);border-radius:6px}
+  #hero p.lead{font-size:1.18rem;color:var(--mut);max-width:520px}
+  .cta{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:12px;font:700 1rem 'DM Sans',sans-serif;border:0;cursor:pointer;padding:16px 16px 16px 28px;border-radius:99px;
+    background:var(--ink);color:#fbf8f2;text-decoration:none;transition:.3s;box-shadow:0 14px 30px -12px rgba(23,20,15,.5)}
+  [data-mode="night"] .btn{background:var(--terra)}
+  .btn .ar{width:34px;height:34px;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;transition:.3s}
+  .btn:hover{background:var(--terra);transform:translateY(-3px)}
+  .btn:hover .ar{transform:rotate(-45deg)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  .btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text);box-shadow:none;padding:16px 28px}
+  .btn.alt:hover{background:var(--text);color:var(--bg)}
+  #heroModel{height:min(78vh,720px);min-height:420px;position:relative;cursor:grab;touch-action:pan-y}
+  #heroModel:active{cursor:grabbing}
+  .fl{position:absolute;z-index:30;background:var(--paper);border:1px solid var(--line);padding:10px 16px;border-radius:16px;font-weight:700;font-size:.85rem;box-shadow:0 18px 40px -14px rgba(23,20,15,.35);animation:bob 5s ease-in-out infinite}
+  .fl small{display:block;font:500 .66rem 'DM Mono',monospace;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+  .fl.a{top:8%;left:2%;transform:rotate(-5deg)}.fl.b{top:20%;right:0;transform:rotate(4deg);animation-delay:-1.4s}
+  .fl.c{bottom:18%;left:0;transform:rotate(3deg);animation-delay:-2.6s}.fl.d{bottom:6%;right:6%;background:var(--terra);color:#fff;border:0;transform:rotate(-3deg);animation-delay:-3.4s}
+  .fl.d small{color:rgba(255,255,255,.75)}
+  @keyframes bob{50%{translate:0 -12px}}
+  .badge3{position:absolute;left:46%;top:-2%;width:120px;height:120px;z-index:30;animation:spin 18s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .badge3 text{font:500 10px 'DM Mono',monospace;letter-spacing:.08em;fill:var(--text);text-transform:uppercase}
+
+  .band{background:var(--ink);color:#fbf8f2;overflow:hidden;padding:22px 0;transform:rotate(-1.2deg);margin:30px -20px 0;position:relative;z-index:2}
+  .band div{display:flex;gap:44px;width:max-content;animation:mq 40s linear infinite}
+  .band span{font:800 1.5rem 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;white-space:nowrap;display:flex;gap:44px;align-items:center}
+  .band span::after{content:"✦";color:var(--sun)}
+  @keyframes mq{to{transform:translateX(-50%)}}
+
+  /* HOW */
+  #how{padding:140px 0 100px}
+  .eyebrow{color:var(--terra)}
+  .sec-title{font-weight:800;font-size:clamp(2.2rem,5vw,4.2rem);line-height:1;margin:14px 0 16px;max-width:900px}
+  .sub{color:var(--mut);max-width:600px;font-size:1.08rem;margin-bottom:46px}
+  .bento{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .tile{border-radius:var(--r);padding:0;overflow:hidden;position:relative;min-height:400px;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;opacity:0;transform:translateY(50px) rotate(1.5deg)}
+  .tile.in{opacity:1;transform:none;transition:opacity .8s,transform .9s cubic-bezier(.2,.8,.2,1)}
+  .tile.in:hover{transform:translateY(-8px) rotate(-.6deg);box-shadow:0 36px 60px -24px rgba(23,20,15,.45)}
+  .tile .m{flex:1;min-height:230px;position:relative}
+  .tile .t{padding:0 28px 28px}
+  .tile .no{position:absolute;top:20px;left:24px;font:500 .74rem 'DM Mono',monospace;letter-spacing:.1em;opacity:.75}
+  .tile h3{font-size:1.5rem;font-weight:800;margin-bottom:6px}
+  .tile p{font-size:.95rem;opacity:.82}
+  .t1{background:var(--terra);color:#fff}.t2{background:var(--ink);color:#fbf8f2}.t3{background:var(--sage);color:var(--ink)}
+  .t4{background:var(--sun);color:var(--ink)}.t5{background:var(--sky);color:var(--ink)}.t6{background:var(--paper);color:var(--text);border:1px solid var(--line)}
+
+  /* SEARCH */
+  #search{padding:80px 0 120px}
+  .split{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:stretch}
+  .card-big{background:var(--paper);border:1px solid var(--line);border-radius:36px;padding:38px;box-shadow:0 40px 80px -40px rgba(23,20,15,.35)}
+  .card-big h2{font-weight:800;font-size:clamp(1.9rem,3.4vw,2.9rem);line-height:1.02;margin:10px 0 22px}
+  textarea{width:100%;background:var(--bg);border:2px solid transparent;border-radius:22px;color:var(--text);font:500 1.25rem/1.45 'DM Sans',sans-serif;padding:20px 22px;resize:none;min-height:130px;outline:none;transition:.2s}
+  textarea:focus{border-color:var(--terra);box-shadow:0 0 0 6px rgba(226,85,45,.14)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+  .chip{font:500 .86rem 'DM Sans',sans-serif;color:var(--text);background:transparent;border:1.5px solid var(--line);padding:9px 15px;border-radius:99px;cursor:pointer;transition:.2s}
+  .chip:hover{background:var(--sun);border-color:var(--sun);color:var(--ink);transform:translateY(-2px) rotate(-1deg)}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .row .hint{color:var(--mut);font-size:.84rem;flex:1;min-width:180px}
+  .track{position:relative;display:flex;justify-content:space-between;margin:34px 4px 6px}
+  .track::before{content:"";position:absolute;left:12px;right:12px;top:11px;height:3px;background:var(--line);border-radius:3px}
+  .track .fill{position:absolute;left:12px;top:11px;height:3px;background:var(--terra);border-radius:3px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1);max-width:calc(100% - 24px)}
+  .st{position:relative;text-align:center;flex:1}
+  .st i{display:block;width:25px;height:25px;border-radius:50%;background:var(--bg);border:2px solid var(--line);margin:0 auto 8px;transition:.4s;position:relative;z-index:1}
+  .st span{font:500 .62rem 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+  .st.done i{background:var(--terra);border-color:var(--terra)}
+  .st.run i{background:var(--sun);border-color:var(--ink);animation:ping2 1.2s infinite}
+  .st.run span,.st.done span{color:var(--text)}
+  @keyframes ping2{50%{box-shadow:0 0 0 9px rgba(245,179,53,.25)}}
+  .status{margin-top:16px;font-weight:700;font-size:.92rem;min-height:1.5em}
+  .status.err{color:var(--terra)}.status.ok{color:#3f8a52}
+  #radar{background:var(--ink);border-radius:36px;position:relative;min-height:460px;overflow:hidden}
+  #radar .cap{position:absolute;left:22px;bottom:20px;right:22px;display:flex;justify-content:space-between;color:#cfc6b6;z-index:30}
+  #radar .cap b{color:var(--sun);font-weight:500}
+  #radar .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 75%);mask-image:radial-gradient(circle,#000 30%,transparent 75%)}
+  #radarModel{position:absolute;inset:0}
+
+  /* RESULTS */
+  #results{display:none;padding-top:100px;padding-bottom:140px}
+  .verdict{background:var(--terra);color:#fff;border-radius:40px;padding:48px;margin-bottom:22px;position:relative;overflow:hidden}
+  .verdict::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;background:var(--sun);opacity:.9}
+  .verdict h2{font-weight:800;font-size:clamp(2rem,4.6vw,4rem);line-height:.98;max-width:760px;position:relative;z-index:1}
+  .verdict p{max-width:640px;margin-top:16px;font-size:1.1rem;opacity:.95;position:relative;z-index:1}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;position:relative;z-index:1}
+  .tag{font:500 .76rem 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:22px 24px}
+  .stat b{display:block;font:800 3rem/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.04em;color:var(--terra)}
+  .stat span{font:500 .7rem 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+  .skyline{background:var(--paper);border:1px solid var(--line);border-radius:36px;margin-bottom:46px;position:relative;overflow:hidden}
+  .skyline .head{padding:26px 32px 0;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}
+  .skyline h3{font-weight:800;font-size:1.7rem}
+  #skyModel{height:360px}
+  .list{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-bottom:56px}
+  .prop{background:var(--paper);border:1px solid var(--line);border-radius:34px;overflow:hidden;display:grid;grid-template-columns:42% 1fr;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;animation:up .8s both;position:relative}
+  .prop:hover{transform:translateY(-8px) rotate(-.5deg);box-shadow:0 40px 70px -30px rgba(23,20,15,.5)}
+  @keyframes up{from{opacity:0;transform:translateY(60px) rotate(2deg)}to{opacity:1;transform:none}}
+  .media{position:relative;min-height:300px;background:linear-gradient(160deg,var(--sky),var(--bg))}
+  .media img.real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .media .rk{position:absolute;top:16px;left:16px;width:44px;height:44px;border-radius:14px;background:var(--ink);color:#fff;font:800 1.15rem 'Bricolage Grotesque',sans-serif;display:grid;place-items:center;z-index:31}
+  .media .live{position:absolute;bottom:14px;left:14px;z-index:31;font:500 .62rem 'DM Mono',monospace;letter-spacing:.1em;background:var(--ink);color:var(--sun);padding:6px 11px;border-radius:99px}
+  .pbody{padding:26px 26px 24px;display:flex;flex-direction:column}
+  .score{position:absolute;top:16px;right:16px;width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--terra) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;z-index:2}
+  .score::after{content:attr(data-v);width:50px;height:50px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:800 .95rem 'Bricolage Grotesque',sans-serif}
+  .price{font:800 2rem/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.04em;padding-right:70px}
+  .price small{font:500 .7rem 'DM Mono',monospace;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+  .pbody h4{font-size:1.05rem;margin:10px 0 2px}
+  .loc{color:var(--mut);font-size:.88rem;margin-bottom:12px}.loc .c{text-transform:capitalize}
+  .specs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .specs span{font:500 .68rem 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;background:var(--bg);padding:6px 10px;border-radius:9px}
+  .bd{align-self:flex-start;font:500 .68rem 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:99px;margin-bottom:12px}
+  .bd.within{background:rgba(63,138,82,.16);color:#2f7a45}.bd.stretch{background:rgba(245,179,53,.28);color:#8a5d00}.bd.unknown{background:var(--bg);color:var(--mut)}
+  [data-mode="night"] .bd.within{color:#7fd19a}[data-mode="night"] .bd.stretch{color:#f5c25a}
+  .why{font-size:.92rem;margin-bottom:10px}
+  ul.pc{list-style:none;font-size:.86rem;display:grid;gap:4px;margin-bottom:auto}
+  ul.pc li::before{content:"+ ";color:#3f8a52;font-weight:700}
+  ul.pc li.c::before{content:"– ";color:var(--terra);font-weight:700}
+  .agent-by{font-size:.8rem;color:var(--mut);margin-top:12px}
+  .view{align-self:flex-start;margin-top:12px;font-weight:700;font-size:.88rem;color:var(--text);text-decoration:none;border-bottom:2px solid var(--terra);padding-bottom:2px;transition:.2s}
+  .view:hover{color:var(--terra)}
+  .table-wrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:30px;margin-bottom:46px}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+  th,td{padding:16px 20px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font:800 1rem 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+  td:first-child{font:500 .7rem 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+  tr:last-child td{border-bottom:0}td.best{color:#2f7a45;font-weight:700}[data-mode="night"] td.best{color:#7fd19a}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:30px;padding:30px}
+  .panel h3{font-weight:800;font-size:1.5rem;margin-bottom:16px}
+  .miss{display:flex;gap:12px;font-size:.92rem;margin-bottom:12px}
+  .miss i{font-style:normal;flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--sun);color:var(--ink);font-weight:800;font-size:.8rem}
+  .fu{display:block;width:100%;text-align:left;font:500 .95rem 'DM Sans',sans-serif;color:var(--text);background:var(--bg);border:0;border-radius:16px;padding:14px 18px;margin-bottom:10px;cursor:pointer;transition:.2s}
+  .fu:hover{background:var(--sun);color:var(--ink);transform:translateX(6px)}
+  .empty{text-align:center;padding:56px 24px;color:var(--mut)}
+
+  footer{background:var(--ink);color:#cfc6b6;padding:70px 0 40px;position:relative;z-index:2}
+  footer .big{font:800 clamp(3rem,12vw,10rem)/.85 'Bricolage Grotesque',sans-serif;letter-spacing:-.06em;color:#fbf8f2}
+  footer .big i{font-style:normal;color:var(--terra)}
+  footer .meta{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:34px;font-size:.85rem}
+
+  #intro{position:fixed;inset:0;z-index:100;background:var(--terra);display:grid;place-items:center;transition:transform 1s cubic-bezier(.77,0,.18,1) .1s}
+  #intro.gone{transform:translateY(-101%)}
+  #intro .il{font:800 clamp(3rem,10vw,8rem)/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.06em;color:#fff;animation:pop 1s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes pop{from{opacity:0;transform:translateY(40px) scale(.9)}}
+
+  @media(max-width:1000px){
+    #hero{grid-template-columns:1fr;padding-top:110px}#heroModel{height:56vh}.fl.a,.fl.c{display:none}.badge3{display:none}
+    .bento{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.list{grid-template-columns:1fr}.nav a.l{display:none}
+  }
+  @media(max-width:620px){.bento{grid-template-columns:1fr}.prop{grid-template-columns:1fr}.media{min-height:240px}.wrap{padding:0 18px}.verdict{padding:30px}.card-big{padding:24px}.st span{display:none}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  [data-mode="golden"]{--bg:#f6e6d2;--paper:rgba(255,246,234,.94);--solid:#fff6ea;--text:#2a1a12;--mut:#7a6455;--line:rgba(42,26,18,.14)}
+  .veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(251,248,242,.82) 0%,rgba(251,248,242,.5) 34%,rgba(251,248,242,0) 62%)}
+  [data-mode="golden"] .veil{background:linear-gradient(90deg,rgba(255,236,214,.78) 0%,rgba(255,236,214,.4) 34%,rgba(255,236,214,0) 62%)}
+  [data-mode="night"] .veil{background:linear-gradient(90deg,rgba(8,12,26,.78) 0%,rgba(8,12,26,.4) 36%,rgba(8,12,26,0) 62%)}
+  main,footer,.nav{position:relative;z-index:5}.nav{position:fixed;z-index:50}
+  .themes{display:flex;gap:4px;background:rgba(23,20,15,.07);padding:4px;border-radius:99px}
+  .themes button{border:0;background:transparent;font:700 .8rem 'DM Sans',sans-serif;color:var(--mut);padding:8px 13px;border-radius:99px;cursor:pointer;transition:.2s}
+  .themes button.on{background:var(--ink);color:#fbf8f2}[data-mode="night"] .themes button.on{background:var(--terra)}
+  .stat,.panel,.table-wrap,.card-big,.prop{background:var(--paper)}
+  .tile .ic{width:64px;height:64px;margin:26px 0 0 26px}
+  .tile .ic svg{width:100%;height:100%}
+  .tile{min-height:300px}
+  #how{padding-top:160px;padding-bottom:220px}
+  .live{background:var(--ink)}
+  .media svg.ill{position:absolute;inset:0;width:100%;height:100%}
+  .infocard{align-self:end;justify-self:end;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:16px 20px;max-width:300px}
+  .infocard b{display:block;font:800 1.15rem 'Bricolage Grotesque',sans-serif;margin-top:4px}
+  #search{padding-top:120px;padding-bottom:200px;min-height:130vh}
+  .split{grid-template-columns:minmax(0,640px) 1fr;min-height:70vh}
+  footer{margin-top:0}
+  .mapwin{height:64vh;min-height:360px;position:relative;margin:6px 0 44px;border-radius:36px;border:3px solid rgba(255,255,255,.85);box-shadow:0 30px 70px -30px rgba(0,0,0,.45)}
+  .mapwin .mapcap{position:absolute;left:18px;bottom:16px;background:var(--paper);padding:10px 16px;border-radius:99px;border:1px solid var(--line)}
+  .headcard{background:var(--paper);display:inline-block;padding:26px 34px 22px;border-radius:30px;margin-bottom:28px;max-width:780px;border:1px solid var(--line)}
+  .headcard .sub{margin-bottom:0}.headcard .sec-title{margin-top:10px}
+
+  #heroSide{height:min(70vh,640px);min-height:380px;position:relative}
+  .fl.a{top:6%;left:auto;right:30%}
+
+  /* ---------- auth / accounts ---------- */
+  body.locked{overflow:hidden}
+  body.locked main,body.locked footer,body.locked .nav{visibility:hidden}
+  #themes2{position:absolute;right:26px;top:22px;z-index:3}
+  #auth{background:linear-gradient(90deg,rgba(var(--shade),.92) 0%,rgba(var(--shade),.7) 40%,rgba(var(--shade),0) 72%)!important}
+  #auth{position:fixed;inset:0;z-index:90;display:flex;overflow-y:auto;padding:70px 6vw 30px;transition:opacity .6s,visibility 0s .6s;background:linear-gradient(90deg,rgba(var(--shade),.78) 0%,rgba(var(--shade),.35) 46%,rgba(var(--shade),0) 72%)}
+  #auth.gone{opacity:0;visibility:hidden;pointer-events:none}
+  :root{--shade:251,248,242}[data-mode="golden"]{--shade:255,236,214}[data-mode="night"]{--shade:8,12,26}
+  .auth-card{margin:auto 0;width:min(460px,100%);background:var(--paper);border:1px solid var(--line);border-radius:36px;padding:28px 32px 24px;box-shadow:0 50px 90px -30px rgba(0,0,0,.5);animation:up .8s both}
+  .auth-card .brand{display:flex;align-items:center;gap:10px;font:800 1.2rem 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em}
+  .auth-card .brand i{width:22px;height:22px;background:var(--terra);border-radius:7px 7px 7px 2px;transform:rotate(-8deg);display:block}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:99px;padding:5px;margin:18px 0 18px}
+  .tabs button{border:0;background:transparent;font:700 .92rem 'DM Sans',sans-serif;color:var(--mut);padding:11px;border-radius:99px;cursor:pointer;transition:.25s}
+  .tabs button.on{background:var(--ink);color:#fbf8f2;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}
+  [data-mode="night"] .tabs button.on{background:var(--terra)}
+  .auth-card h2{font-weight:800;font-size:2rem;line-height:1.05}
+  .auth-card .lead2{color:var(--mut);font-size:.95rem;margin:8px 0 20px}
+  .fld{position:relative;margin-bottom:14px}
+  .fld label{display:block;font:500 .66rem 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+  .fld input{width:100%;background:var(--bg);border:2px solid transparent;border-radius:16px;color:var(--text);font:500 1rem 'DM Sans',sans-serif;padding:14px 16px;outline:none;transition:.2s}
+  .fld input:focus{border-color:var(--terra);box-shadow:0 0 0 5px rgba(226,85,45,.13)}
+  .fld .eye{position:absolute;right:10px;top:30px;border:0;background:transparent;cursor:pointer;font-size:1.05rem;padding:6px;color:var(--mut)}
+  .meter{height:5px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;width:0;border-radius:5px;transition:.3s}
+  .meter-l{font:500 .62rem 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:5px}
+  .auth-msg{min-height:1.4em;font-weight:700;font-size:.88rem;margin:4px 0 12px;color:var(--terra)}.auth-msg.ok{color:#3f8a52}
+  .auth-card .btn{width:100%;justify-content:space-between}
+  .guest{display:block;text-align:center;margin-top:16px;font-size:.86rem;color:var(--mut);background:none;border:0;cursor:pointer;width:100%;text-decoration:underline}
+  .perks{position:absolute;right:7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;z-index:2}
+  .perks .fl{position:relative;inset:auto}
+  @media(max-width:1000px){.perks{display:none}#auth{justify-content:center;padding-left:18px;padding-right:18px}}
+  .userbox{position:relative;display:none}
+  .ubtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:4px 14px 4px 4px;cursor:pointer;color:var(--text);font:700 .85rem 'DM Sans',sans-serif}
+  .ubtn span.av{width:32px;height:32px;border-radius:50%;background:var(--terra);color:#fff;display:grid;place-items:center;font:800 .95rem 'Bricolage Grotesque',sans-serif}
+  .umenu{position:absolute;right:0;top:calc(100% + 12px);min-width:250px;background:var(--solid);border:1px solid var(--line);border-radius:22px;padding:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);display:none}
+  .umenu.open{display:block;animation:up .3s both}
+  .umenu .uhead{padding:12px 14px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .umenu .uhead b{display:block}.umenu .uhead small{color:var(--mut)}
+  .role{display:inline-block;margin-top:6px;font:500 .6rem 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;background:var(--sun);color:var(--ink);padding:3px 9px;border-radius:99px}
+  .umenu a{display:block;padding:11px 14px;border-radius:12px;font-weight:700;font-size:.9rem;color:var(--text);cursor:pointer;text-decoration:none}
+  .umenu a:hover{background:var(--bg)}
+  .acct{display:none;padding-top:90px;padding-bottom:110px}
+  .acct .top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+  .closeP{border:1.5px solid var(--text);background:var(--paper);color:var(--text);font:700 .88rem 'DM Sans',sans-serif;padding:11px 20px;border-radius:99px;cursor:pointer}
+  .closeP:hover{background:var(--text);color:var(--bg)}
+  .tbl{background:var(--paper);border:1px solid var(--line);border-radius:30px;overflow-x:auto;margin-bottom:22px}
+  .tbl table{min-width:760px}
+  .pill2{display:inline-block;font:500 .66rem 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:5px 11px;border-radius:99px}
+  .pill2.ok{background:rgba(63,138,82,.16);color:#2f7a45}.pill2.no{background:rgba(226,85,45,.15);color:var(--terra)}.pill2.cache{background:rgba(245,179,53,.28);color:#8a5d00}
+  [data-mode="night"] .pill2.ok{color:#7fd19a}[data-mode="night"] .pill2.cache{color:#f5c25a}
+  .again{border:0;background:none;color:var(--terra);font-weight:700;cursor:pointer;font-size:.85rem}
+  .bars{background:var(--paper);border:1px solid var(--line);border-radius:30px;padding:26px 28px;margin-bottom:22px}
+  .bars h3{font-weight:800;font-size:1.3rem;margin-bottom:16px}
+  .bar{display:grid;grid-template-columns:110px 1fr 40px;gap:12px;align-items:center;margin-bottom:10px;font-size:.9rem}
+  .bar span{text-transform:capitalize;font-weight:700}.bar i{display:block;height:14px;border-radius:9px;background:linear-gradient(90deg,var(--terra),var(--sun))}.bar b{font-family:'Bricolage Grotesque',sans-serif}
+  .favgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+  .favc{background:var(--paper);border:1px solid var(--line);border-radius:28px;overflow:hidden}
+  .favc .media{min-height:180px}.favc .pbody{padding:20px}
+  .favc .rm{margin-top:10px;border:0;background:none;color:var(--terra);font-weight:700;cursor:pointer}
+  .media .fav{position:absolute;top:14px;right:14px;z-index:32;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#b9b4aa;font-size:1.25rem;cursor:pointer;box-shadow:0 8px 18px -6px rgba(0,0,0,.4);transition:.25s}
+  .media .fav:hover{transform:scale(1.12)}.media .fav.on{color:var(--terra)}
+  .nf{background:var(--paper);border:1px solid var(--line);border-radius:44px;text-align:center;padding:70px 30px;margin-bottom:26px}
+  .nf .nfbig{font:800 clamp(4rem,14vw,10rem)/.9 'Bricolage Grotesque',sans-serif;letter-spacing:-.06em;color:var(--terra)}
+  .nf p{font-size:1.2rem;margin:16px auto 26px;max-width:520px}
+  .nf details{max-width:640px;margin:26px auto 0;text-align:left;color:var(--mut);font-size:.85rem}.nf summary{cursor:pointer;font-weight:700}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:none}
+  .toast{background:var(--ink);color:#fbf8f2;padding:13px 22px;border-radius:99px;font-weight:700;font-size:.9rem;box-shadow:0 20px 40px -12px rgba(0,0,0,.5);animation:up .4s both}
+  .toast.err{background:var(--terra)}
+  body.out .nav a.l{display:none}
+
+  .viewbar{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:5px;margin-bottom:22px;gap:4px}
+  .viewbar button{border:0;background:transparent;font:700 .9rem 'DM Sans',sans-serif;color:var(--mut);padding:11px 24px;border-radius:99px;cursor:pointer;transition:.25s}
+  .viewbar button.on{background:var(--ink);color:#fbf8f2}[data-mode="night"] .viewbar button.on{background:var(--terra)}
+  .mapfull{display:none;position:relative;min-height:calc(100vh - 200px)}
+  #results.mapmode .rmain{display:none}#results.mapmode .mapfull{display:block}
+  .mappanel{position:sticky;top:120px;width:340px;max-height:calc(100vh - 170px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:12px;box-shadow:0 30px 60px -28px rgba(0,0,0,.5)}
+  .mphead{padding:10px 12px 12px;display:flex;flex-direction:column}.mphead small{color:var(--mut)}
+  .mpi{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-radius:18px;padding:10px;cursor:pointer;color:var(--text);font:inherit;transition:.2s}
+  .mpi:hover,.mpi.on{background:var(--bg)}.mpi.on{outline:2px solid var(--terra)}
+  .mpn{width:38px;height:38px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 1rem 'Bricolage Grotesque',sans-serif}
+  .mpt b{display:block;font-size:.92rem;line-height:1.25}.mpt small{color:var(--mut);font-size:.78rem}
+  .mps{font:800 .95rem 'Bricolage Grotesque',sans-serif;color:var(--terra)}
+  .mpall{display:block;text-align:center;color:var(--terra);font-weight:700;margin-top:4px}
+  .mapnote{position:absolute;right:0;bottom:6px;background:var(--paper);padding:10px 16px;border-radius:99px;border:1px solid var(--line)}
+  .media img.thumb{object-fit:cover}
+</style>
+</head>
+<body>
+<div class="veil"></div>
+<div id="intro"><div class="il">Haveli</div></div>
+<canvas id="gl"></canvas>
+<div id="toast"></div>
+<div id="auth">
+  <div class="themes" id="themes2"><button data-t="day" class="on">Day</button><button data-t="golden">Golden</button><button data-t="night">Night</button></div>
+  <div class="auth-card">
+    <div class="brand"><i></i>Haveli</div>
+    <div class="tabs" id="authTabs"><button data-m="login" class="on">Log in</button><button data-m="signup">Sign up</button></div>
+    <h2 id="authTitle">Welcome back.</h2>
+    <p class="lead2" id="authLead">Log in to search live listings and see your saved homes.</p>
+    <div class="fld" id="fName" style="display:none"><label for="aName">Full name</label><input id="aName" autocomplete="name" placeholder="Rana Hamza"></div>
+    <div class="fld"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+    <div class="fld"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button class="eye" type="button" id="aEye" aria-label="Show password">👁</button>
+      <div id="aMeter" style="display:none"><div class="meter"><i id="aMeterBar"></i></div><div class="meter-l" id="aMeterL"></div></div></div>
+    <div class="fld" id="fPass2" style="display:none"><label for="aPass2">Confirm password</label><input id="aPass2" type="password" autocomplete="new-password" placeholder="Repeat password"></div>
+    <div class="auth-msg" id="authMsg"></div>
+    <button class="btn" id="authGo" type="button"><span id="authGoT">Log in</span> <span class="ar">→</span></button>
+    <button class="guest" id="guestBtn" type="button">Explore the demo without an account</button>
+  </div>
+  <div class="perks"><div class="fl a" style="animation-delay:0s"><small>Account</small>♥ Save favorite homes</div><div class="fl b" style="animation-delay:-1.2s"><small>History</small>Every search, saved</div><div class="fl c" style="animation-delay:-2.4s"><small>Live</small>Real prices &amp; photos</div></div>
+</div>
+
+<nav class="nav">
+  <a class="logo" href="#hero"><i></i>Haveli</a>
+  <a class="l" href="#how">Agents</a><a class="l" href="#search">Search</a><a class="l" href="#results" id="navRes" style="display:none">Results</a>
+  <div class="themes" id="themes"><button data-t="day" class="on">Day</button><button data-t="golden">Golden</button><button data-t="night">Night</button></div>
+  <div class="userbox" id="userbox"><button class="ubtn" id="ubtn" type="button"><span class="av" id="uini">R</span><span id="ushort">Account</span></button>
+    <div class="umenu" id="umenu"><div class="uhead"><b id="uname"></b><small id="uemail"></small><br><span class="role" id="urole"></span></div>
+      <a data-panel="history">📜 My searches</a><a data-panel="favorites">♥ Favorites</a><a data-panel="admin" id="adminLink" style="display:none">🛡 Admin dashboard</a><a id="logoutBtn">↩ Log out</a></div></div>
+  <a class="go" id="navCta" href="#search">Find a home</a>
+</nav>
+
+<main>
+  <section id="hero" class="wrap">
+    <div>
+      <span class="kicker mono"><b></b>Live listings · Real photos · Any city</span>
+      <h1>Find the home that <span class="hl">actually</span> fits.</h1>
+      <p class="lead">Tell us the city, your budget and must-haves. Six AI agents search live listings, measure real distances and hand you a ranked shortlist.</p>
+      <div class="cta"><a class="btn" href="#search">Start searching <span class="ar">→</span></a><a class="btn alt" href="#how">Meet the agents</a></div>
+    </div>
+    <div id="heroSide">
+      <div class="fl a"><small>Price</small>PKR 1.85 Crore</div>
+      <div class="fl b"><small>Size</small>5 Marla · 3 Bed</div>
+      <div class="fl c"><small>Nearby</small>School 0.4 km</div>
+      <div class="fl d"><small>Source</small>● Live listing</div>
+      <svg class="badge3" viewBox="0 0 120 120"><defs><path id="cp" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><text textLength="262" lengthAdjust="spacing"><textPath href="#cp" textLength="262" lengthAdjust="spacing">scroll to drive ✦ live town ✦ </textPath></text><circle cx="60" cy="60" r="6" fill="#e2552d"/></svg>
+    </div>
+  </section>
+  <div class="band"><div>
+    <span>Houses</span><span>Flats</span><span>Plots</span><span>Shops</span><span>Rent</span><span>Buy</span><span>Every Pakistani city</span><span>Real photos</span>
+    <span>Houses</span><span>Flats</span><span>Plots</span><span>Shops</span><span>Rent</span><span>Buy</span><span>Every Pakistani city</span><span>Real photos</span>
+  </div></div>
+
+  <section id="how" class="wrap">
+    <div class="headcard"><span class="mono eyebrow">The team</span>
+    <h2 class="sec-title">Six agents. One calm shortlist.</h2>
+    <p class="sub">Each agent does exactly one job. Together they turn a single sentence into ranked, compared and explained homes.</p></div>
+    <div class="bento" id="bento">
+      <article class="tile t1"><span class="no">01</span><div class="m"><div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="8" width="40" height="48" rx="6"/><path d="M22 22h20M22 32h20M22 42h12"/></svg></div></div><div class="t"><h3>Requirement</h3><p>Reads your sentence — city, size, budget, bedrooms, facilities.</p></div></article>
+      <article class="tile t2"><span class="no">02</span><div class="m"><div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="28" r="16"/><path d="M40 40l16 16"/><path d="M20 28h16"/></svg></div></div><div class="t"><h3>Property Search</h3><p>Pulls live listings with photos for any Pakistani city and type.</p></div></article>
+      <article class="tile t3"><span class="no">03</span><div class="m"><div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 58S12 40 12 26a20 20 0 0 1 40 0c0 14-20 32-20 32z"/><circle cx="32" cy="26" r="7"/></svg></div></div><div class="t"><h3>Location</h3><p>Measures real distances to schools, hospitals, parks and more.</p></div></article>
+      <article class="tile t4"><span class="no">04</span><div class="m"><div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M24 22h16M24 30h16M28 22c10 0 10 14 0 14l12 12"/></svg></div></div><div class="t"><h3>Budget</h3><p>Checks affordability and drops anything clearly out of reach.</p></div></article>
+      <article class="tile t5"><span class="no">05</span><div class="m"><div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8v48M16 56h32M12 20h40"/><path d="M12 20l-6 16a8 8 0 0 0 12 0zM52 20l-6 16a8 8 0 0 0 12 0z"/></svg></div></div><div class="t"><h3>Comparison</h3><p>Weighs the matches side by side and flags missing details.</p></div></article>
+      <article class="tile t6"><span class="no">06</span><div class="m"><div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 6l7.5 16.5L58 25l-13.5 12.5L48 56 32 46.5 16 56l3.5-18.5L6 25l18.5-2.5z"/></svg></div></div><div class="t"><h3>Recommendation</h3><p>Writes the final shortlist with clear reasons for every pick.</p></div></article>
+    </div>
+  </section>
+
+  <section id="search" class="wrap">
+    <div class="split">
+      <div class="card-big">
+        <span class="mono eyebrow">Your brief</span>
+        <h2 class="disp">Describe the home you want.</h2>
+        <textarea id="msg" placeholder="e.g. I need a 5-marla house in Lahore, under 2 crore, near schools.">I need a 5-marla house in Lahore, under 2 crore, near schools.</textarea>
+        <div class="chips">
+          <button class="chip" type="button">4-marla house in Lahore under 1.5 crore near a park</button>
+          <button class="chip" type="button">5 marla, 4 bedrooms, Lahore, 2 crore, near hospital and market</button>
+          <button class="chip" type="button">House in Islamabad under 2.5 crore near schools</button>
+          <button class="chip" type="button">2 bedroom flat for rent in Karachi under 80 thousand</button>
+          <button class="chip" type="button">1 kanal plot in Bahria Town Lahore under 5 crore</button>
+        </div>
+        <div class="row">
+          <span class="hint">Any city in Pakistan · buy or rent · live results take ~30–60 s.</span>
+          <button class="btn alt" id="demo" type="button">Preview demo</button>
+          <button class="btn" id="go" type="button">Find my home <span class="ar">→</span></button>
+        </div>
+        <div class="track" id="track"><div class="fill" id="fill"></div>
+          <div class="st"><i></i><span>Understand</span></div><div class="st"><i></i><span>Search</span></div><div class="st"><i></i><span>Locate</span></div>
+          <div class="st"><i></i><span>Budget</span></div><div class="st"><i></i><span>Compare</span></div><div class="st"><i></i><span>Recommend</span></div>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+      <div class="infocard"><span class="mono" style="color:var(--mut)">Live agent network</span><b id="stageName">idle</b></div></div>
+    </div>
+  </section>
+
+  <section id="results" class="wrap"></section>
+  <section id="history" class="wrap acct"><div class="top"><div class="headcard" style="margin:0"><span class="mono eyebrow">Your account</span><h2 class="sec-title" style="font-size:clamp(1.8rem,3.6vw,2.8rem);margin:8px 0 0">My searches</h2></div><button class="closeP" data-close>← Back to search</button></div><div id="historyBody"></div></section>
+  <section id="favorites" class="wrap acct"><div class="top"><div class="headcard" style="margin:0"><span class="mono eyebrow">Your account</span><h2 class="sec-title" style="font-size:clamp(1.8rem,3.6vw,2.8rem);margin:8px 0 0">Favorite homes</h2></div><button class="closeP" data-close>← Back to search</button></div><div id="favBody"></div></section>
+  <section id="admin" class="wrap acct"><div class="top"><div class="headcard" style="margin:0"><span class="mono eyebrow">Admin only</span><h2 class="sec-title" style="font-size:clamp(1.8rem,3.6vw,2.8rem);margin:8px 0 0">Admin dashboard</h2></div><button class="closeP" data-close>← Back to search</button></div><div id="adminBody"></div></section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="big">Haveli<i>.</i></div>
+    <div class="meta"><span>Multi-agent property discovery, powered by n8n.</span><span>Live listings and photos from Zameen.com · distances from OpenStreetMap.</span></div>
+  </div>
+</footer>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   HAVELI TOWN — procedural realistic 3D neighbourhood (Three.js r128)
+   ============================================================ */
+function buildWorld(canvas){
+const T = THREE;
+let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const R = (a, b) => a + (b - a) * rnd(), RI = (a, b) => Math.floor(R(a, b + 1)), pick = a => a[Math.floor(rnd() * a.length)];
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+const renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(48, 1, .5, 1200);
+scene.add(camera);
+
+/* ---------- geometry batching (merge thousands of boxes into a few meshes) ---------- */
+class Batch {
+  constructor(){ this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.o = 0; }
+  add(geo, m4, color){
+    const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+    const v = new T.Vector3(), nm = new T.Matrix3().getNormalMatrix(m4), col = new T.Color(color);
+    for (let k = 0; k < pos.count; k++){
+      v.fromBufferAttribute(pos, k).applyMatrix4(m4); this.p.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(nor, k).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
+      this.c.push(col.r, col.g, col.b); this.u.push(uv ? uv.getX(k) : 0, uv ? uv.getY(k) : 0);
+    }
+    if (geo.index){ const ix = geo.index.array; for (let k = 0; k < ix.length; k++) this.i.push(ix[k] + this.o); }
+    else for (let k = 0; k < pos.count; k++) this.i.push(k + this.o);
+    this.o += pos.count;
+  }
+  build(mat, cast, recv){
+    if (!this.o) return null;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2));
+    g.setIndex(this.o > 65535 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1));
+    const m = new T.Mesh(g, mat); m.castShadow = cast !== false; m.receiveShadow = recv !== false; m.frustumCulled = false; return m;
+  }
+}
+const G = {
+  box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 18), cyl8: new T.CylinderGeometry(1, 1, 1, 8), cone: new T.ConeGeometry(1, 1, 16),
+  pyr: new T.ConeGeometry(.70711, 1, 4).rotateY(Math.PI / 4), sph: new T.SphereGeometry(1, 14, 10), ico: new T.IcosahedronGeometry(1, 1),
+  gable: (() => { const s = new T.Shape(); s.moveTo(-.5, -.5); s.lineTo(.5, -.5); s.lineTo(0, .5); s.closePath(); const g = new T.ExtrudeGeometry(s, {depth: 1, bevelEnabled: false}); g.translate(0, 0, -.5); return g; })()
+};
+const B = {}; ['solid', 'glass', 'winOn', 'winOff', 'lamp', 'foliage', 'mark', 'rail'].forEach(k => B[k] = new Batch());
+const stack = [new T.Matrix4()];
+const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
+function push(x, y, z, ry){ const m = new T.Matrix4().makeRotationY(ry || 0); m.setPosition(x, y, z); stack.push(stack[stack.length - 1].clone().multiply(m)); }
+function pop(){ stack.pop(); }
+function add(b, g, x, y, z, sx, sy, sz, col, ry, rx, rz){
+  _e.set(rx || 0, ry || 0, rz || 0); _q.setFromEuler(_e); _p.set(x, y, z); _s.set(sx, sy, sz); _m.compose(_p, _q, _s); _m.premultiply(stack[stack.length - 1]); B[b].add(G[g], _m, col);
+}
+const box = (b, x, y, z, w, h, d, col, ry, rx, rz) => add(b, 'box', x, y, z, w, h, d, col, ry, rx, rz);
+const cyl = (b, x, y, z, r, h, col, rx, rz) => add(b, 'cyl', x, y, z, r, h, r, col, 0, rx, rz);
+const cone = (b, x, y, z, r, h, col) => add(b, 'cone', x, y, z, r, h, r, col);
+const sph = (b, x, y, z, a, bb, c, col) => add(b, 'sph', x, y, z, a, bb, c, col);
+const pyr = (b, x, y, z, w, h, d, col, ry) => add(b, 'pyr', x, y, z, w, h, d, col, ry);
+const gable = (b, x, y, z, w, h, d, col, ry) => add(b, 'gable', x, y, z, w, h, d, col, ry);
+
+/* ---------- materials ---------- */
+const allMats = [];
+const std = (o) => { const m = new T.MeshStandardMaterial(o); allMats.push(m); return m; };
+const MAT = {
+  solid: std({vertexColors: true, roughness: .88, metalness: 0}),
+  foliage: std({vertexColors: true, roughness: .95, metalness: 0}),
+  glass: new T.MeshPhongMaterial({vertexColors: true, shininess: 120, specular: 0xaaccee, transparent: true, opacity: .82}),
+  winOff: new T.MeshPhongMaterial({vertexColors: true, shininess: 140, specular: 0xbbddff}),
+  winOn: new T.MeshStandardMaterial({vertexColors: true, emissive: 0xffd596, emissiveIntensity: 0, roughness: .3}),
+  lamp: new T.MeshStandardMaterial({vertexColors: true, emissive: 0xfff0c8, emissiveIntensity: .0, roughness: .4}),
+  mark: std({vertexColors: true, roughness: .7}), rail: std({vertexColors: true, roughness: .5, metalness: .5})
+};
+
+/* ---------- procedural textures ---------- */
+function canvasTex(w, h, draw, rep){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (rep) t.repeat.set(rep[0], rep[1]); return t; }
+function noise(x, w, h, n, a){ for (let i = 0; i < n; i++){ const g = Math.floor(R(0, 255)); x.fillStyle = `rgba(${g},${g},${g},${a})`; x.fillRect(R(0, w), R(0, h), R(1, 3), R(1, 3)); } }
+const texAsphalt = () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#4a4d52'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, .16); for (let i = 0; i < 14; i++){ x.strokeStyle = 'rgba(20,20,22,.25)'; x.lineWidth = R(1, 2.5); x.beginPath(); let px = R(0, w), py = R(0, h); x.moveTo(px, py); for (let k = 0; k < 6; k++){ px += R(-30, 30); py += R(-30, 30); x.lineTo(px, py); } x.stroke(); } });
+const texConcrete = () => canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#c9c5bc'; x.fillRect(0, 0, w, h); noise(x, w, h, 3000, .12); x.strokeStyle = 'rgba(80,76,70,.55)'; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, h - 2); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); });
+const texGrass = () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#548a34'; x.fillRect(0, 0, w, h); for (let i = 0; i < 16000; i++){ const g = R(0, 1); x.fillStyle = g < .5 ? `rgba(40,92,30,${R(.1, .35)})` : `rgba(130,185,70,${R(.1, .3)})`; x.fillRect(R(0, w), R(0, h), 2, R(2, 6)); } });
+const texDirt = () => canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#b9a98c'; x.fillRect(0, 0, w, h); noise(x, w, h, 4000, .12); });
+
+/* ---------- sky dome + environment lighting ---------- */
+const skyU = {top: {value: new T.Color()}, mid: {value: new T.Color()}, hor: {value: new T.Color()}, gnd: {value: new T.Color()}, sunDir: {value: new T.Vector3(0, 1, 0)}, sunCol: {value: new T.Color()}, sunPow: {value: 1}};
+const skyMat = new T.ShaderMaterial({
+  side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform vec3 top;uniform vec3 mid;uniform vec3 hor;uniform vec3 gnd;uniform vec3 sunDir;uniform vec3 sunCol;uniform float sunPow;varying vec3 vP;void main(){vec3 d=normalize(vP);float h=d.y;vec3 c=mix(hor,mid,smoothstep(0.,.32,h));c=mix(c,top,smoothstep(.22,.95,h));c=mix(c,gnd,smoothstep(0.,-.18,h));float s=max(dot(d,normalize(sunDir)),0.);c+=sunCol*(pow(s,900.)*6.+pow(s,60.)*.45+pow(s,6.)*.18)*sunPow;gl_FragColor=vec4(c,1.);}'
+});
+const sky = new T.Mesh(new T.SphereGeometry(900, 32, 20), skyMat); scene.add(sky);
+const skyEnv = new T.Mesh(sky.geometry, skyMat), envScene = new T.Scene(); envScene.add(skyEnv);
+const cubeRT = new T.WebGLCubeRenderTarget(128, {generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter}), cubeCam = new T.CubeCamera(1, 2000, cubeRT);
+function updateEnv(){ cubeCam.position.set(0, 4, 0); cubeCam.update(renderer, envScene); }
+
+/* ---------- ground, roads, sidewalks ---------- */
+const MAP = 140, SW = 3;
+const HR = [{z: -64, w: 10}, {z: 0, w: 16}, {z: 64, w: 10}], VR = [{x: -64, w: 10}, {x: 0, w: 10}, {x: 64, w: 10}];
+const XB = [-MAP, -69, -59, -5, 5, 59, 69, MAP], ZB = [-MAP, -69, -59, -8, 8, 59, 69, MAP];
+const blocks = []; for (let i = 0; i < 7; i += 2) for (let j = 0; j < 7; j += 2) blocks.push({x0: XB[i], x1: XB[i + 1], z0: ZB[j], z1: ZB[j + 1], ix: i / 2, iz: j / 2});
+const texA = texAsphalt(), texC = texConcrete(), texG = texGrass();
+const meshes = []; const addMesh = m => { scene.add(m); meshes.push(m); return m; };
+function planeMesh(w, d, y, tex, rep, rough, rx){
+  const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rep[0], rep[1]);
+  const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({map: t, roughness: rough || .9, metalness: 0}));
+  allMats.push(m.material); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; return m;
+}
+const gnd = planeMesh(1600, 1600, -.03, texG, [300, 300], 1); gnd.position.set(0, -.03, 0); addMesh(gnd);
+HR.forEach(r => { const m = planeMesh(MAP * 2, r.w, .02, texA, [MAP * 2 / 9, r.w / 9]); m.position.set(0, .02, r.z); addMesh(m); });
+VR.forEach(r => { const zs = [-MAP, -69, -59, -8, 8, 59, 69, MAP]; for (let k = 0; k < 7; k += 2){ const len = zs[k + 1] - zs[k]; const m = planeMesh(r.w, len, .02, texA, [r.w / 9, len / 9]); m.rotation.z = 0; m.position.set(r.x, .02, (zs[k] + zs[k + 1]) / 2); addMesh(m); } });
+blocks.forEach(b => {
+  const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+  box('solid', cx, .08, cz, w, .16, d, 0xb8b4aa);
+  const sw = planeMesh(w, d, .165, texC, [w / 3, d / 3]); sw.position.set(cx, .165, cz); addMesh(sw);
+  const lw = w - SW * 2, ld = d - SW * 2; const lawn = planeMesh(lw, ld, .17, texG, [lw / 6, ld / 6], 1); lawn.position.set(cx, .17, cz); addMesh(lawn);
+});
+
+/* ---------- road markings, crosswalks, stop lines ---------- */
+const WH = 0xf3f1ea, YE = 0xe9b92a, MY = .045;
+const inInter = (v, cs, margin) => cs.some(c => Math.abs(v - c.p) < c.h + margin);
+const vInter = VR.map(r => ({p: r.x, h: r.w / 2})), hInter = HR.map(r => ({p: r.z, h: r.w / 2}));
+function dashH(z, col, len, gap, wd){ for (let x = -MAP + 2; x < MAP - 2; x += len + gap){ if (inInter(x + len / 2, vInter, 6.2) || inInter(x, vInter, 6.2) || inInter(x + len, vInter, 6.2)) continue; box('mark', x + len / 2, MY, z, len, .012, wd, col); } }
+function lineH(z, col, wd){ let x0 = -MAP; const cuts = vInter.map(c => [c.p - c.h - 6, c.p + c.h + 6]); cuts.sort((a, b) => a[0] - b[0]); let cur = -MAP + 1; cuts.concat([[MAP, MAP]]).forEach(c => { if (c[0] > cur) box('mark', (cur + c[0]) / 2, MY, z, c[0] - cur, .012, wd, col); cur = c[1]; }); }
+function dashV(x, col, len, gap, wd){ for (let z = -MAP + 2; z < MAP - 2; z += len + gap){ if (inInter(z + len / 2, hInter, 6.2) || inInter(z, hInter, 6.2) || inInter(z + len, hInter, 6.2)) continue; box('mark', x, MY, z + len / 2, wd, .012, len, col); } }
+function lineV(x, col, wd){ const cuts = hInter.map(c => [c.p - c.h - 6, c.p + c.h + 6]); cuts.sort((a, b) => a[0] - b[0]); let cur = -MAP + 1; cuts.concat([[MAP, MAP]]).forEach(c => { if (c[0] > cur) box('mark', x, MY, (cur + c[0]) / 2, wd, .012, c[0] - cur, col); cur = c[1]; }); }
+HR.forEach(r => {
+  if (r.w > 12){ lineH(r.z - .18, YE, .14); lineH(r.z + .18, YE, .14); dashH(r.z - 3.6, WH, 3, 5, .14); dashH(r.z + 3.6, WH, 3, 5, .14); lineH(r.z - 7.4, WH, .16); lineH(r.z + 7.4, WH, .16); }
+  else { dashH(r.z, WH, 3, 5, .14); lineH(r.z - 4.6, WH, .14); lineH(r.z + 4.6, WH, .14); }
+});
+VR.forEach(r => { dashV(r.x, WH, 3, 5, .14); lineV(r.x - 4.6, WH, .14); lineV(r.x + 4.6, WH, .14); });
+const stopLines = {h: [], v: []};   // positions where traffic must stop (for lights)
+VR.forEach(v => HR.forEach(h => {
+  const vx = v.x, hz = h.z, vw = v.w, hw = h.w;
+  [-1, 1].forEach(s => {      // east / west arms: crosswalk across the H road
+    const cxp = vx + s * (vw / 2 + 2.3); for (let z = hz - hw / 2 + .7; z <= hz + hw / 2 - .7; z += 1.05) box('mark', cxp, MY, z, 3.4, .012, .55, WH);
+  });
+  [-1, 1].forEach(s => {      // north / south arms: crosswalk across the V road
+    const czp = hz + s * (hw / 2 + 2.3); for (let x = vx - vw / 2 + .7; x <= vx + vw / 2 - .7; x += 1.05) box('mark', x, MY, czp, .55, .012, 3.4, WH);
+  });
+  // stop lines (H road: eastbound uses -z half, westbound +z half (left-hand traffic))
+  box('mark', vx - vw / 2 - 5.6, MY, hz - hw / 4, .45, .012, hw / 2 - .4, WH); box('mark', vx + vw / 2 + 5.6, MY, hz + hw / 4, .45, .012, hw / 2 - .4, WH);
+  box('mark', vx + vw / 4, MY, hz - hw / 2 - 5.6, vw / 2 - .4, .012, .45, WH); box('mark', vx - vw / 4, MY, hz + hw / 2 + 5.6, vw / 2 - .4, .012, .45, WH);
+  stopLines.h.push({vx, hz, vw, hw});
+}));
+
+/* ---------- trees, hedges, small props ---------- */
+const GREENS = [0x3f7d2e, 0x4e9238, 0x336d2c, 0x5a9e3f, 0x2a5f2d];
+function tree(x, z, s, kind){
+  s = s || 1; kind = kind || (rnd() < .25 ? 'ashoka' : 'round'); const y0 = stack.length > 1 ? 0 : .17;
+  cyl('solid', x, y0 + .9 * s, z, .16 * s, 1.8 * s, 0x6b4a2f);
+  if (kind === 'ashoka'){ for (let i = 0; i < 4; i++) cone('foliage', x, y0 + (2.0 + i * .95) * s, z, (1.15 - i * .22) * s, 1.6 * s, pick(GREENS)); }
+  else { const r = (1.5 + rnd() * .5) * s; [[0, 3.1, 0, 1], [.7, 2.6, .4, .7], [-.6, 2.7, -.4, .75], [.1, 3.7, .2, .6]].forEach(a => sph('foliage', x + a[0] * s, y0 + a[1] * s, z + a[2] * s, r * a[3], r * a[3] * .9, r * a[3], pick(GREENS))); }
+}
+function bush(x, z, s){ sph('foliage', x, (stack.length > 1 ? 0 : .17) + .4 * s, z, .7 * s, .5 * s, .7 * s, pick(GREENS)); }
+function hedge(x, z, len, ry){ push(x, stack.length > 1 ? 0 : .17, z, ry || 0); box('foliage', 0, .45, 0, len, .9, .7, 0x3d7a34); for (let i = -len / 2 + .4; i < len / 2; i += .8) sph('foliage', i, .95, 0, .5, .35, .5, pick(GREENS)); pop(); }
+
+/* ---------- windows & doors ---------- */
+const TRIM = 0xf7f3ea;
+const signReq = [];   // sign planes created after batching
+function win(x, y, z, w, h, ry, lit){
+  push(x, y, z, ry);
+  box('solid', 0, 0, .02, w + .24, h + .24, .1, TRIM);
+  box(lit ? 'winOn' : 'winOff', 0, 0, .07, w, h, .06, lit ? 0xffd596 : 0x3b5568);
+  box('solid', 0, 0, .11, .06, h, .04, 0x44474b); box('solid', 0, 0, .11, w, .06, .04, 0x44474b);
+  box('solid', 0, -h / 2 - .1, .16, w + .4, .09, .26, 0xe4ded0);
+  pop();
+}
+function door(x, ry, col){ push(x, 0, 0, ry || 0); box('solid', 0, 1.15, .06, 1.5, 2.4, .12, TRIM); box('solid', 0, 1.1, .1, 1.1, 2.2, .1, col || 0x6a4328); box('solid', .35, 1.1, .17, .08, .08, .06, 0xd9b44a); box('solid', 0, 1.65, .16, .8, .5, .03, 0x7f5636); pop(); }
+function garageDoor(x, y, z, w, h){ push(x, y, z, 0); box('solid', 0, h / 2, .03, w + .3, h + .15, .1, TRIM); box('solid', 0, h / 2, .1, w, h, .08, 0xcfd2d2); for (let i = 1; i < 5; i++) box('solid', 0, h * i / 5, .15, w, .04, .03, 0x8d9296); for (let i = -1; i <= 1; i++) box('winOff', i * w / 3.4, h * .86, .15, w / 4, h * .1, .03, 0x3b5568); pop(); }
+
+/* ---------- houses ---------- */
+const WALLS = [0xf6ead2, 0xf0d9b0, 0xe9c9a8, 0xf2e1b9, 0xcfe3df, 0xdbe9c8, 0xf0c4ae, 0xfaf3e4, 0xe7d5b5, 0xc6d8ea];
+const ROOFS = [0xb5502f, 0x8f3d2c, 0x5a5d62, 0x8a5a3c, 0x3d4a58, 0xa8452b];
+const parkSlots = [], anchors = [];
+function roofGable(W, D, rh, col, wallCol, y){
+  const a = Math.atan2(rh, W / 2), L = Math.hypot(W / 2, rh) + .55;
+  box('solid', -W / 4 - .02, y + rh / 2 + .05, 0, L, .22, D + 1.0, col, 0, 0, a); box('solid', W / 4 + .02, y + rh / 2 + .05, 0, L, .22, D + 1.0, col, 0, 0, -a);
+  box('solid', 0, y + rh + .12, 0, .3, .2, D + 1.0, col);
+  gable('solid', 0, y + rh / 2, 0, W, rh, D - .05, wallCol);
+}
+function houseGable(w, d, fl){
+  const fh = 3.1, H = fl * fh, wall = pick(WALLS), roof = pick(ROOFS), gw = 3.6, tot = w + gw, ox = -gw / 2;
+  push(ox, 0, 0, 0);
+  box('solid', 0, .25, 0, w + .35, .5, d + .35, 0xaaa59a); box('solid', 0, .1 + H / 2, 0, w, H, d, wall);
+  if (rnd() < .5) box('solid', 0, .1 + H / 2, d / 2 + .02, w * .38, H, .12, pick([0xc9a27a, 0xb5543e, 0x9aa3a8]));
+  const ridgeZ = rnd() < .55;
+  push(0, 0, 0, ridgeZ ? 0 : Math.PI / 2); if (ridgeZ) roofGable(w, d, 2.1 + w * .09, roof, wall, H + .1); else roofGable(d, w, 2.1 + d * .09, roof, wall, H + .1); pop();
+  box('solid', w * .25, H + 1.9, -d * .2, .8, 2.6, .8, 0x9a5a48); box('solid', w * .25, H + 3.25, -d * .2, 1.0, .15, 1.0, 0x777);
+  // door & porch
+  const dx = -w * .22; door(dx, 0); push(dx, 0, d / 2, 0); box('solid', 0, .12, .7, 2.6, .2, 1.4, 0xcfcac0); box('solid', 0, 3.0, .8, 2.7, .14, 1.5, roof); [-1.15, 1.15].forEach(s => cyl('solid', s, 1.55, 1.35, .08, 3.0, TRIM)); pop();
+  // windows (front)
+  for (let f = 0; f < fl; f++){ [-w * .42, w * .08, w * .38].forEach((wx, k) => { if (f === 0 && Math.abs(wx - dx) < 1.6) return; win(wx, .1 + f * fh + fh * .55, d / 2, 1.5, 1.35, 0, rnd() < .35); }); if (f > 0) win(dx, .1 + f * fh + fh * .55, d / 2, 1.5, 1.35, 0, rnd() < .35); }
+  [-1, 1].forEach(s => { for (let f = 0; f < fl; f++) [-d * .25, d * .25].forEach(wz => win(s * w / 2, .1 + f * fh + fh * .55, wz, 1.3, 1.3, s * Math.PI / 2, rnd() < .3)); });
+  pop();
+  // garage
+  push(w / 2 + gw / 2 + ox, 0, d * .1, 0); box('solid', 0, .25, 0, gw + .3, .5, d * .8 + .3, 0xaaa59a); box('solid', 0, 1.6, 0, gw, 3.0, d * .8, wall); box('solid', 0, 3.15, 0, gw + .5, .25, d * .8 + .5, roof);
+  garageDoor(0, .1, d * .4, 2.9, 2.4); pop();
+  return {fw: tot, gx: w / 2 + gw / 2 + ox, gz: d * .5, H};
+}
+function houseModern(w, d){
+  const wall = pick([0xf4f2ee, 0xe6e2da, 0xd9d9d6]), clad = pick([0x8a5a3c, 0x3d4045, 0x6b4f3a]), gw = 3.6, ox = -gw / 2;
+  push(ox, 0, 0, 0);
+  box('solid', 0, .25, 0, w + .3, .5, d + .3, 0x888680); box('solid', 0, 1.8, 0, w, 3.2, d, wall);
+  box('solid', w * .1, 5.4, .5, w * .78, 3.0, d * .8, clad); for (let i = -w * .38; i < w * .38; i += .45) box('solid', w * .1 + i, 5.4, .5 + d * .4 + .05, .08, 3.0, .06, 0x2b2d30);
+  box('solid', w * .1, 7.05, .5, w * .78 + .8, .3, d * .8 + .8, 0x3a3d40); box('solid', 0, 3.5, 0, w + .8, .3, d + .8, 0x3a3d40);
+  box('glass', -w * .12, 1.7, d / 2 + .08, w * .5, 2.5, .1, 0x2a4458); for (let i = -2; i <= 2; i++) box('solid', -w * .12 + i * w * .125, 1.7, d / 2 + .12, .07, 2.5, .08, 0x1c1d1f); box('solid', -w * .12, 1.7, d / 2 + .12, w * .5, .07, .08, 0x1c1d1f);
+  box('glass', w * .1, 5.4, d * .4 + .55, w * .55, 1.9, .1, 0x2a4458); for (let i = -2; i <= 2; i++) box('solid', w * .1 + i * w * .11, 5.4, d * .4 + .6, .07, 1.9, .08, 0x1c1d1f);
+  box('glass', w * .1 - w * .42, 4.0, d * .4 + 1.0, w * .2, 1.0, .06, 0x6f98b0, 0); box('solid', w * .1 - w * .42, 3.5, d * .4 + 1.0, w * .2 + .1, .08, .1, 0x2b2d30);
+  door(w * .32, 0, 0x2c2e31);
+  pop();
+  push(w / 2 + gw / 2 + ox, 0, d * .1, 0); box('solid', 0, 1.6, 0, gw, 3.0, d * .8, wall); box('solid', 0, 3.2, 0, gw + .4, .25, d * .8 + .4, 0x3a3d40); garageDoor(0, .1, d * .4, 2.9, 2.4); pop();
+  return {fw: w + gw, gx: w / 2 + gw / 2 + ox, gz: d * .5, H: 7};
+}
+function houseVilla(w, d){
+  const wall = pick([0xf1e3c6, 0xe8d4b0, 0xf6efe0]), roof = pick([0x8f4a36, 0x6c3d30, 0x3f4650]), gw = 3.6, ox = -gw / 2;
+  push(ox, 0, 0, 0); box('solid', 0, .3, 0, w + .4, .6, d + .4, 0xb3ad9f); box('solid', 0, 3.3, 0, w, 6.2, d, wall); box('solid', 0, 3.2, 0, w + .4, .25, d + .4, 0xe9e2d2);
+  pyr('solid', 0, 6.4 + 1.55, 0, w + 1.6, 3.1, d + 1.6, roof, 0); box('solid', w * .3, 8.6, -d * .2, .9, 2.2, .9, 0x9a5a48);
+  [-1.6, -.5, .5, 1.6].forEach(px => cyl('solid', px, 1.75, d / 2 + 1.2, .18, 3.3, TRIM)); box('solid', 0, 3.5, d / 2 + 1.0, 4.4, .3, 2.4, TRIM); gable('solid', 0, 4.15, d / 2 + 1.0, 4.0, 1.4, 2.4, TRIM);
+  box('solid', 0, .15, d / 2 + 1.2, 4.6, .3, 2.6, 0xcfcac0); door(0, 0, 0x5a3a24);
+  [-w * .36, w * .36].forEach(wx => { win(wx, 1.9, d / 2, 1.6, 1.7, 0, rnd() < .3); win(wx, 5.0, d / 2, 1.6, 1.7, 0, rnd() < .3); }); win(0, 5.0, d / 2, 1.6, 1.7, 0, rnd() < .3);
+  [-1, 1].forEach(s => [-d * .22, d * .22].forEach(wz => { win(s * w / 2, 1.9, wz, 1.4, 1.5, s * Math.PI / 2, rnd() < .3); win(s * w / 2, 5.0, wz, 1.4, 1.5, s * Math.PI / 2, rnd() < .3); }));
+  pop();
+  push(w / 2 + gw / 2 + ox, 0, d * .1, 0); box('solid', 0, 1.6, 0, gw, 3.0, d * .8, wall); box('solid', 0, 3.15, 0, gw + .5, .25, d * .8 + .5, roof); garageDoor(0, .1, d * .4, 2.9, 2.4); pop();
+  return {fw: w + gw, gx: w / 2 + gw / 2 + ox, gz: d * .5, H: 8};
+}
+function plotHouse(x, z, ry, pw, style){
+  const w = style === 'modern' ? R(8, 9.5) : R(8, 10), d = R(8, 9.5), fl = rnd() < .55 ? 2 : 1;
+  push(x, .17, z, ry);
+  const info = style === 'modern' ? houseModern(w, d) : style === 'villa' ? houseVilla(w, d) : houseGable(w, d, fl);
+  // front yard
+  const fz = d / 2 + 5, off = -1.8;
+  box('solid', info.gx + off + 1.8, .03, d / 2 + 3, 3.6, .06, 5.8, 0xc7c3ba);                       // driveway
+  for (let k = 0; k < 4; k++) box('solid', -w * .22 - 1.8 + (w < 100 ? 0 : 0), .03, d / 2 + 1.6 + k * 1.0, 1.1, .05, .7, 0xbbb7ae);   // path stones
+  const fence = pick(['wall', 'hedge', 'wall', 'none']);
+  if (fence === 'wall'){ [[-info.fw / 2 - 1.5, info.gx - 2.3], [info.gx + 2.3, info.fw / 2 + 1.5]].forEach(a => { const L = a[1] - a[0]; if (L > 0){ box('solid', (a[0] + a[1]) / 2 - 1.8, .5, fz - .6, L, 1.0, .28, 0xece6d8); box('solid', (a[0] + a[1]) / 2 - 1.8, 1.05, fz - .6, L + .1, .12, .4, 0xd6cfbd); } }); }
+  if (fence === 'hedge'){ hedge(-w * .5 - 1.8, fz - .6, w * .8 + 2.6, 0); }
+  tree(-info.fw / 2 - 1.2, d / 2 + 2.5, R(.8, 1.15)); if (rnd() < .6) tree(info.fw / 2 + 1.0, -d / 2 + 1, R(.8, 1.1)); bush(-w / 2 - .6, d / 2 + .3, 1); bush(w * .05, d / 2 + .3, .9);
+  box('solid', -w * .22 - 3.2, .5, d / 2 + 4.2, .12, 1.0, .12, 0x555); box('solid', -w * .22 - 3.2, 1.1, d / 2 + 4.2, .4, .3, .5, 0x2e5fa8);   // mailbox
+  // parking slot + anchor in world space
+  const M = stack[stack.length - 1]; const p = new T.Vector3(info.gx + off + 1.8, 0, d / 2 + 3.0).applyMatrix4(M); parkSlots.push({x: p.x, z: p.z, ry: ry + Math.PI / 2 * (rnd() < .5 ? 1 : 1), fl});
+  const a = new T.Vector3(0, info.H, 0).applyMatrix4(M); anchors.push({x: a.x, y: a.y, z: a.z, ry, w: info.fw});
+  pop();
+}
+
+/* ---------- apartments & shop fronts ---------- */
+const SHOPS = [['BAKERY', '#e2552d', '#fff'], ['PHARMACY', '#2f8f5a', '#fff'], ['CAFE', '#3b2a20', '#f5b335'], ['GROCERY', '#f5b335', '#17140f'], ['BOOKS', '#2e5fa8', '#fff'], ['HAVELI REALTY', '#17140f', '#f5b335'], ['MOBILE', '#7a3fa8', '#fff'], ['TAILOR', '#b5543e', '#fff']];
+const signTexCache = {};
+function signTex(i){ const s = SHOPS[i % SHOPS.length]; if (signTexCache[s[0]]) return signTexCache[s[0]]; const t = canvasTex(512, 128, (x, w, h) => { x.fillStyle = s[1]; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, 0, w, 8); x.fillStyle = s[2]; x.font = '800 70px "Bricolage Grotesque", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s[0], w / 2, h / 2 + 4); }); return signTexCache[s[0]] = t; }
+function signHere(x, y, z, w, h, texIndex, ry){ const m = stack[stack.length - 1].clone().multiply(new T.Matrix4().makeRotationY(ry || 0).setPosition(x, y, z)); signReq.push({m, w, h, tex: signTex(texIndex)}); }
+function apartment(w, d, fl, idx){
+  const gf = 3.9, fh = 3.1, H = gf + (fl - 1) * fh, wall = pick([0xf0dcb8, 0xe6c9a6, 0xcfe0ea, 0xf0c9b2, 0xdfe6c8, 0xf4eadb, 0xe9b9a0]), cols = Math.floor(w / 3.3);
+  box('solid', 0, .15, 0, w + .3, .3, d + .3, 0x9a968c); box('solid', 0, H / 2, 0, w, H, d, wall); box('solid', 0, H + .25, 0, w + .5, .5, d + .5, 0xcbc4b6);
+  for (let f = 1; f < fl; f++) for (let c = 0; c < cols; c++){
+    const wx = -w / 2 + (c + .5) * w / cols, y = gf + (f - .5) * fh;
+    win(wx, y, d / 2, 1.5, 1.5, 0, rnd() < .3); if (c % 2 === f % 2){ box('solid', wx, gf + (f - 1) * fh + .1, d / 2 + .75, w / cols * .8, .18, 1.5, 0xd5cfc3); box('rail', wx, gf + (f - 1) * fh + .75, d / 2 + 1.48, w / cols * .8, .9, .05, 0x2b2d30); [-1, 1].forEach(s => box('rail', wx + s * w / cols * .4, gf + (f - 1) * fh + .75, d / 2 + .75, .05, .9, 1.5, 0x2b2d30)); }
+    if (rnd() < .22) box('solid', wx + .9, y - .7, d / 2 + .35, .8, .55, .5, 0xc7ccd0);
+    box('solid', wx - w / cols / 2, y, d / 2 + .04, .1, fh, .12, 0xd7d0c2);
+  }
+  [-1, 1].forEach(s => { for (let f = 1; f < fl; f++) [-d * .25, d * .25].forEach(wz => win(s * w / 2, gf + (f - .5) * fh, wz, 1.4, 1.4, s * Math.PI / 2, rnd() < .3)); });
+  const nShops = Math.max(2, Math.floor(w / 5));
+  for (let i = 0; i < nShops; i++){
+    const sx = -w / 2 + (i + .5) * w / nShops, sw = w / nShops - .5, aw = pick([0xe2552d, 0x2f8f5a, 0x2e5fa8, 0xf5b335, 0x7a3fa8]);
+    box('glass', sx, 1.55, d / 2 + .06, sw, 2.5, .1, 0x2a4458); box('winOn', sx, 1.55, d / 2 + .1, sw * .9, 2.2, .04, 0xffd596); box('solid', sx, .35, d / 2 + .08, sw, .5, .1, 0x44474b);
+    for (let k = 0; k < 6; k++) box('solid', sx - sw / 2 + (k + .5) * sw / 6, 3.05, d / 2 + .75, sw / 6, .06, 1.6, k % 2 ? 0xffffff : aw, 0, .4);
+    signHere(sx, 3.55, d / 2 + .06, sw, .6, idx + i);
+  }
+  const tx = pick([-1, 1]) * w * .25; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(s => cyl('solid', tx + s[0] * .8, H + 1.4, s[1] * .8 - d * .1, .06, 1.8, 0x555)); cyl('solid', tx, H + 2.6, -d * .1, 1.2, 1.8, 0x2f4f78); cone('solid', tx, H + 3.9, -d * .1, 1.3, .8, 0x2c2e31);
+  box('solid', -tx, H + 1.4, d * .1, 2.2, 1.8, 2.2, wall); box('solid', -tx, H + 2.4, d * .1, 2.4, .2, 2.4, 0xcbc4b6); sph('rail', 0, H + 1.2, d * .35, .7, .12, .7, 0xdfe3e6);
+  return H;
+}
+
+/* ---------- street furniture ---------- */
+const lampList = [], tlHeads = [];
+['ew_r', 'ew_y', 'ew_g', 'ns_r', 'ns_y', 'ns_g'].forEach(k => B['tl_' + k] = new Batch());
+const TLCOL = {r: 0xff2a1a, y: 0xffb300, g: 0x22e07a};
+const tlMats = {}; Object.keys(TLCOL).forEach(c => ['ew', 'ns'].forEach(a => tlMats[a + '_' + c] = new T.MeshStandardMaterial({vertexColors: true, color: 0x222222, emissive: TLCOL[c], emissiveIntensity: .05, roughness: .4})));
+function lampPost(x, z, ry){ push(x, 0, z, ry); cyl('rail', 0, 4, 0, .1, 8, 0x4a4f55); cyl('rail', 0, .3, 0, .22, .6, 0x3a3e43); box('rail', 1.1, 8.0, 0, 2.4, .12, .12, 0x4a4f55); box('lamp', 2.1, 7.88, 0, 1.0, .18, .45, 0xfff6dc); const p = new T.Vector3(2.1, 7.7, 0).applyMatrix4(stack[stack.length - 1]); lampList.push(p); pop(); }
+function trafficLights(v, h){
+  [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+    const px = v.x + sx * (v.w / 2 + 1.1), pz = h.z + sz * (h.w / 2 + 1.1);
+    cyl('rail', px, 2.2, pz, .09, 4.4, 0x3b3f44);
+    [['ew', sx, 0], ['ns', 0, sz]].forEach(a => {
+      push(px, 0, pz, 0); const dirx = a[1], dirz = a[2]; const ry = dirx ? (dirx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dirz > 0 ? 0 : Math.PI);
+      push(0, 0, 0, ry); box('rail', 0, 3.9, .22, .42, 1.3, .3, 0x1b1c1e);
+      [['r', 4.35], ['y', 3.9], ['g', 3.45]].forEach(c => { add('tl_' + a[0] + '_' + c[0], 'cyl', 0, c[1], .42, .13, .06, .13, 0xffffff, 0, Math.PI / 2, 0); });
+      pop(); pop();
+    });
+  }));
+}
+function bench(x, z, ry){ push(x, 0, z, ry); box('solid', 0, .5, 0, 1.6, .08, .5, 0x8a5a3c); box('solid', 0, .85, -.22, 1.6, .4, .06, 0x8a5a3c); [-.7, .7].forEach(s => box('rail', s, .25, 0, .06, .5, .45, 0x333)); pop(); }
+function bin(x, z){ cyl('solid', x, .45, z, .28, .9, 0x2f6b4a); cyl('solid', x, .92, z, .3, .06, 0x23523a); }
+function busStop(x, z, ry){ push(x, 0, z, ry); box('solid', 0, 2.7, 0, 4.2, .15, 1.8, 0x2b2d30); [-2, 2].forEach(s => box('rail', s, 1.35, -.8, .08, 2.7, .08, 0x555)); box('glass', 0, 1.4, -.85, 4, 2.4, .05, 0x5c8aa8); bench(0, -.4, 0); box('solid', 2.4, 2.2, .7, .08, 3.4, .08, 0x555); box('solid', 2.4, 3.6, .7, .6, .6, .06, 0x2e5fa8); pop(); }
+function billboard(x, z, ry, texIdx){ push(x, 0, z, ry); [-5, 5].forEach(s => cyl('rail', s, 6, 0, .22, 12, 0x555)); box('rail', 0, 12.4, 0, 14, 5.4, .5, 0x222); signReq.push({m: stack[stack.length - 1].clone().multiply(new T.Matrix4().setPosition(0, 12.4, .3)), w: 13.2, h: 4.8, tex: signTex(5), big: true}); pop(); }
+const peds = [];
+
+/* ---------- population ---------- */
+const AVE_FRONT = (b) => (b.iz === 1 || b.iz === 2);   // blocks adjacent to the avenue (z in [-59,-8] and [8,59])
+blocks.forEach(b => {
+  const ix0 = b.x0 + SW, ix1 = b.x1 - SW, iz0 = b.z0 + SW, iz1 = b.z1 - SW;
+  const isPark = (b.ix === 1 && b.iz === 2);
+  const edgeN = b.iz > 0, edgeS = b.iz < 3;               // road exists on north / south side
+  if (!isPark){
+    const rows = [];
+    if (b.iz !== 0 || true) rows.push({face: 'N'}); rows.push({face: 'S'});
+    rows.forEach(row => {
+      const north = row.face === 'N';
+      if (north && b.iz === 0) return;                     // map edge
+      if (!north && b.iz === 3) return;
+      const faceAve = (north && b.iz === 2) || (!north && b.iz === 1);
+      const width = ix1 - ix0; let cur = ix0 + 1;
+      while (cur < ix1 - 12){
+        let pw = faceAve ? R(15, 19) : R(15, 18); if (cur + pw > ix1) break;
+        const cx = cur + pw / 2, depth = faceAve ? 12.5 : 9;
+        const zc = north ? iz0 + (faceAve ? 4.2 : 5.6) + depth / 2 : iz1 - (faceAve ? 4.2 : 5.6) - depth / 2, ry = north ? Math.PI : 0;
+        if (faceAve){
+          const fl = RI(3, 6); const wA = pw - 2.5; push(cx, .17, zc, ry); const H = apartment(wA, depth, fl, RI(0, 7));
+          const a = new T.Vector3(0, H, 0).applyMatrix4(stack[stack.length - 1]); anchors.push({x: a.x, y: a.y, z: a.z, ry, w: wA, apt: true}); pop();
+          tree(cx - pw / 2 + 1.3, zc + (north ? -1 : 1) * (depth / 2 + 2), .9); 
+        } else {
+          const st = pick(['gable', 'gable', 'modern', 'villa', 'gable']); plotHouse(cx, zc, ry, pw, st);
+        }
+        cur += pw + (faceAve ? .5 : 0.6);
+      }
+    });
+  } else {
+    // PARK
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    for (let i = 0; i < 46; i++){ const tx = R(ix0 + 2, ix1 - 2), tz = R(iz0 + 2, iz1 - 2); if (Math.hypot(tx - cx, tz - cz) < 13) continue; tree(tx, tz, R(.9, 1.5)); }
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(a => { box('solid', cx + a[0] * 7.5, .2, cz + a[1] * 7.5, a[0] ? 10 : 1.6, .05, a[0] ? 1.6 : 10, 0xd9cfba); });
+    box('solid', cx, .2, cz, 40, .05, 1.6, 0xd9cfba); box('solid', cx, .2, cz, 1.6, .05, 40, 0xd9cfba);
+    [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach(a => bench(cx + a[0], cz + a[1], Math.atan2(a[0], a[1]) + Math.PI));
+    // gazebo
+    [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(a => cyl('solid', cx + 18 + a[0], 1.6, cz - 14 + a[1], .14, 3.2, 0xf0e9d6)); cone('solid', cx + 18, 4.0, cz - 14, 3.2, 1.6, 0x9a4a35); cyl('solid', cx + 18, .22, cz - 14, 2.8, .1, 0xcfc8b6);
+    // playground: swing set + slide
+    push(cx - 16, .17, cz + 12, .6); [-1.6, 1.6].forEach(s => { box('rail', s, 1.5, 0, .1, 3, 2.2, 0xe2552d, 0, 0, s > 0 ? -.2 : .2); }); box('rail', 0, 2.95, 0, 3.6, .12, .12, 0xe2552d); [-.6, .6].forEach(s => { box('solid', s, 1.2, 0, .05, 1.7, .05, 0x333); box('solid', s, .3, 0, .55, .08, .3, 0x2e5fa8); });
+    box('solid', 5, 1.2, 0, 1.4, 2.4, 1.4, 0xf5b335); box('solid', 6.7, 1.0, 0, 2.6, .12, .9, 0x2e5fa8, 0, 0, -.62); pop();
+  }
+});
+// street trees, lamps, benches
+function edgeFurniture(){
+  HR.forEach(h => { for (let x = -MAP + 14; x < MAP - 10; x += 24){ if (inInter(x, vInter, 9)) continue; [-1, 1].forEach(s => lampPost(x + (s > 0 ? 0 : 12), h.z + s * (h.w / 2 + 1.3), s > 0 ? Math.PI : 0)); } });
+  VR.forEach(v => { for (let z = -MAP + 14; z < MAP - 10; z += 24){ if (inInter(z, hInter, 9)) continue; [-1, 1].forEach(s => lampPost(v.x + s * (v.w / 2 + 1.3), z + (s > 0 ? 0 : 12), s > 0 ? -Math.PI / 2 : Math.PI / 2)); } });
+  VR.forEach(v => HR.forEach(h => trafficLights(v, h)));
+  HR.forEach(h => { for (let x = -MAP + 8; x < MAP - 6; x += 13){ if (inInter(x, vInter, 8)) continue; [-1, 1].forEach(s => { if (rnd() < .8) { const zt = h.z + s * (h.w / 2 + 2.2); tree(x, zt, R(.85, 1.1)); } }); } });
+  VR.forEach(v => { for (let z = -MAP + 8; z < MAP - 6; z += 13){ if (inInter(z, hInter, 8)) continue; [-1, 1].forEach(s => { if (rnd() < .7) tree(v.x + s * (v.w / 2 + 2.2), z, R(.85, 1.1)); }); } });
+  for (let x = -120; x < 120; x += 36){ if (inInter(x, vInter, 10)) continue; bin(x + 3, 9.8); bench(x + 8, 10.2, Math.PI); bin(x + 5, -9.8); }
+  busStop(-30, 10.6, Math.PI); busStop(34, -10.6, 0);
+  billboard(-110, 13, Math.PI, 5); billboard(112, -13, 0, 5);
+}
+edgeFurniture();
+// outskirts trees (beyond the town edge)
+for (let i = 0; i < 320; i++){ const a = R(0, Math.PI * 2), r = R(MAP + 6, MAP + 90); tree(Math.cos(a) * r * 1.0, Math.sin(a) * r * 1.0, R(1.1, 1.8)); }
+
+/* ---------- build all static meshes ---------- */
+const staticGroup = new T.Group(); scene.add(staticGroup);
+['solid', 'foliage', 'glass', 'winOff', 'winOn', 'lamp', 'mark', 'rail'].forEach(k => { const m = B[k].build(MAT[k], k !== 'mark', true); if (m) staticGroup.add(m); });
+Object.keys(tlMats).forEach(k => { const m = B['tl_' + k].build(tlMats[k], false, false); if (m) staticGroup.add(m); });
+signReq.forEach(sr => {
+  const mat = new T.MeshStandardMaterial({map: sr.tex, roughness: .6, emissive: 0xffffff, emissiveMap: sr.tex, emissiveIntensity: 0}); allMats.push(mat); sr.mat = mat;
+  const p = new T.Mesh(new T.PlaneGeometry(sr.w, sr.h), mat); p.applyMatrix4(sr.m); p.translateZ(.02); p.castShadow = false; p.receiveShadow = true; staticGroup.add(p); sr.mesh = p;
+});
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+const nightFX = new T.Group(); scene.add(nightFX); nightFX.visible = false;
+lampList.forEach(p => {
+  const s = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: 0xffe2a8, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false})); s.scale.set(5, 5, 1); s.position.copy(p); nightFX.add(s);
+  const pool = new T.Mesh(new T.PlaneGeometry(14, 14), new T.MeshBasicMaterial({map: glowTex, color: 0xffd9a0, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false})); pool.rotation.x = -Math.PI / 2; pool.position.set(p.x, .22, p.z); nightFX.add(pool);
+});
+
+/* ---------- cars ---------- */
+['cBody', 'cGlass', 'cDark', 'cChrome', 'cHead', 'cTail', 'cWheel'].forEach(k => B[k] = new Batch());
+function addGeo(b, geo, x, y, z, col, ry){ _e.set(0, ry || 0, 0); _q.setFromEuler(_e); _p.set(x, y, z); _s.set(1, 1, 1); _m.compose(_p, _q, _s); B[b].add(geo, _m, col); }
+function profile(pts, depth, bev){
+  const s = new T.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); s.closePath();
+  const g = new T.ExtrudeGeometry(s, {depth: depth - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 3, curveSegments: 4}); g.translate(0, 0, -(depth - bev * 2) / 2); return g;
+}
+function wheelGeo(r, w, rimC){
+  const b = new Batch(); const keep = B.cWheel; B.cWheel = b; stack.push(new T.Matrix4());
+  add('cWheel', 'cyl', 0, 0, 0, r, w, r, 0x151516, 0, Math.PI / 2, 0); add('cWheel', 'cyl', 0, 0, w * .52, r * .62, .02, r * .62, rimC, 0, Math.PI / 2, 0); add('cWheel', 'cyl', 0, 0, -w * .52, r * .62, .02, r * .62, rimC, 0, Math.PI / 2, 0);
+  add('cWheel', 'cyl', 0, 0, w * .54, r * .2, .03, r * .2, 0x888b8e, 0, Math.PI / 2, 0);
+  for (let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; add('cWheel', 'box', Math.cos(a) * r * .32, Math.sin(a) * r * .32, w * .53, r * .5, r * .09, .02, rimC, 0, 0, a); }
+  stack.pop(); B.cWheel = keep; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); return g;
+}
+const sm01 = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function interp(pts, x){ if (x <= pts[0][0]) return pts[0][1]; for (let i = 0; i < pts.length - 1; i++){ if (x <= pts[i + 1][0]) return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * sm01(pts[i][0], pts[i + 1][0], x); } return pts[pts.length - 1][1]; }
+function loft(st, N, n, colFn){
+  const pos = [], col = [], idx = []; const ring = []; for (let j = 0; j < N; j++){ const th = j / N * Math.PI * 2, c = Math.cos(th), s = Math.sin(th); ring.push([Math.sign(c) * Math.pow(Math.abs(c), 2 / n), Math.sign(s) * Math.pow(Math.abs(s), 2 / n)]); }
+  st.forEach(S => { const yc = (S.y0 + S.y1) / 2, hh = (S.y1 - S.y0) / 2; ring.forEach(r => { const y = yc + hh * r[1], z = S.hw * r[0]; pos.push(S.x, y, z); const c = colFn ? colFn(S.x, y, z) : [1, 1, 1]; col.push(c[0], c[1], c[2]); }); });
+  for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < N; j++){ const a = i * N + j, b = i * N + (j + 1) % N, c = (i + 1) * N + j, d = (i + 1) * N + (j + 1) % N; idx.push(a, c, b, b, c, d); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData = {ring, N, st}; return g;
+}
+function splitGlass(g, isGlass){
+  const {ring, N, st} = g.userData, ix = g.index.array, paint = [], glass = [];
+  for (let q = 0; q < ix.length / 6; q++){
+    const i = Math.floor(q / N), jj = q % N, r0 = ring[jj], r1 = ring[(jj + 1) % N], x = (st[i].x + st[i + 1].x) / 2;
+    const yn = (1 + (r0[1] + r1[1]) / 2) / 2, zf = Math.abs(r0[0] + r1[0]) / 2;
+    const tgt = isGlass(x, yn, zf) ? glass : paint; for (let k = 0; k < 6; k++) tgt.push(ix[q * 6 + k]);
+  }
+  g.setIndex(paint.concat(glass)); g.clearGroups(); g.addGroup(0, paint.length, 0); g.addGroup(paint.length, glass.length, 1); return g;
+}
+const CAR_SPECS = {
+  sedan: {L: 4.55, hw: .9, low: [[-2.28, .78], [-1.9, .94], [-1.0, .97], [.95, .93], [1.75, .84], [2.28, .6]], cab: [[-1.42, .95], [-.7, 1.43], [.4, 1.45], [1.05, .95]], cabW: .82, wr: .34, wx: 1.4, belt: .95, pil: [[-.32, -.16]]},
+  suv: {L: 4.75, hw: .95, low: [[-2.38, .98], [-2.1, 1.14], [-1.2, 1.17], [1.1, 1.12], [1.85, 1.0], [2.38, .72]], cab: [[-2.18, 1.14], [-1.9, 1.78], [.5, 1.8], [1.22, 1.14]], cabW: .86, wr: .4, wx: 1.5, belt: 1.14, pil: [[-.55, -.4], [.3, .42]]},
+  hatch: {L: 3.95, hw: .86, low: [[-1.98, .8], [-1.7, .94], [-.8, .96], [.8, .92], [1.5, .84], [1.98, .6]], cab: [[-1.78, .94], [-1.35, 1.44], [.3, 1.46], [.95, .94]], cabW: .84, wr: .31, wx: 1.22, belt: .94, pil: [[-.4, -.26]]}
+};
+function stationsX(a, b, n){ const o = []; for (let i = 0; i < n; i++) o.push(a + (b - a) * (1 - Math.cos(Math.PI * i / (n - 1))) / 2); return o; }
+function carModel(kind){
+  const S = CAR_SPECS[kind], L = S.L, W = S.hw * 2, wr = S.wr, wx = S.wx, hw = S.hw;
+  const lowSt = stationsX(-L / 2, L / 2, 44).map(x => { const tpr = Math.pow(Math.max(.0001, 1 - Math.pow(Math.abs(2 * x / L), 5)), .42); return {x, y0: .22 + .12 * Math.pow(Math.abs(2 * x / L), 3), y1: interp(S.low, x), hw: Math.max(.002, hw * tpr)}; });
+  const body = loft(lowSt, 24, 3.4, (x, y) => y < .42 ? [.1, .1, .11] : [1, 1, 1]);
+  const cx0 = S.cab[0][0], cx1 = S.cab[S.cab.length - 1][0];
+  const cabSt = stationsX(cx0, cx1, 64).map(x => { const t = (x - cx0) / (cx1 - cx0) * 2 - 1; const tpr = Math.pow(Math.max(.0001, 1 - Math.pow(Math.abs(t), 6)), .35); return {x, y0: S.belt - .08, y1: interp(S.cab, x) , hw: Math.max(.002, hw * S.cabW * tpr)}; });
+  const roofY = x => interp(S.cab, x);
+  const rs = S.cab[1][0], re = S.cab[S.cab.length - 2][0];
+  const cabin = splitGlass(loft(cabSt, 36, 2.3, null), (x, yn, zf) => {
+    if (yn < .2) return false; for (const p of S.pil) if (x > p[0] && x < p[1]) return false;
+    if (x > rs && x < re) return yn < .84;
+    return zf < .8 && yn > .55;
+  });
+  const d = {}; const mkb = k => { B[k] = new Batch(); }; ['cDark', 'cChrome', 'cHead', 'cTail'].forEach(mkb); stack.push(new T.Matrix4());
+  [-1, 1].forEach(s => {
+    const zw = hw * .93;
+    box('cHead', L / 2 - .24, .7, s * hw * .5, .1, .12, .3, 0xfffff0, s * .5); box('cTail', -L / 2 + .2, .78, s * hw * .5, .08, .14, .3, 0xff3030, -s * .5);
+    [wx, -wx].forEach(x => addGeo('cDark', new T.CylinderGeometry(wr * 1.2, wr * 1.2, .16, 22).rotateX(Math.PI / 2), x, wr + .02, s * (zw - .02), 0x0c0c0d));
+    box('cChrome', .12, belt0(S) - .1, s * (hw - .005), .14, .03, .03, 0xc9cdd0); box('cDark', S.cab[1][0] + .1, S.belt + .08, s * (hw * S.cabW + .12), .16, .1, .12, 0x1b1b1c);
+  });
+  box('cDark', L / 2 - .06, .5, 0, .08, .2, hw * 1.1, 0x161616); box('cChrome', L / 2 - .02, .5, 0, .02, .035, hw, 0xc9cdd0); box('cChrome', L / 2 - .02, .44, 0, .02, .1, .34, 0xf4f4f4); box('cChrome', -L / 2 + .04, .5, 0, .02, .1, .34, 0xf4f4f4); box('cDark', 0, .3, 0, L - .6, .14, W - .3, 0x111111);
+  ['cDark', 'cChrome', 'cHead', 'cTail'].forEach(k => { const b = B[k]; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); d[k] = g; });
+  stack.pop(); d.body = body; d.cabin = cabin;
+  return {geo: d, L, W, wr, wx, wheel: wheelGeo(wr, .26, 0xcfd3d6)};
+}
+function belt0(S){ return S.belt; }
+function busModel(){
+  ['cBody', 'cGlass', 'cDark', 'cChrome', 'cHead', 'cTail'].forEach(k => B[k] = new Batch()); stack.push(new T.Matrix4());
+  const L = 10.8, W = 2.5; const s = new T.Shape(); const r = .35, h = 3.0; s.moveTo(-L / 2 + r, .5); s.lineTo(L / 2 - r, .5); s.quadraticCurveTo(L / 2, .5, L / 2, .5 + r); s.lineTo(L / 2, h - .2); s.quadraticCurveTo(L / 2, h + .4, L / 2 - .5, h + .45); s.lineTo(-L / 2 + r, h + .45); s.quadraticCurveTo(-L / 2, h + .45, -L / 2, h - r); s.lineTo(-L / 2, .5 + r); s.quadraticCurveTo(-L / 2, .5, -L / 2 + r, .5);
+  addGeo('cBody', new T.ExtrudeGeometry(s, {depth: W - .2, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 2, curveSegments: 6}).translate(0, 0, -(W - .2) / 2), 0, 0, 0, 0xffffff);
+  [-1, 1].forEach(sd => { box('cGlass', -.5, 2.05, sd * (W / 2 + .0), 8.6, 1.1, .04, 0xffffff); box('cDark', -.5, 1.0, sd * (W / 2 + .0), 10.4, .12, .04, 0x222); box('cHead', L / 2 + .02, .85, sd * .8, .06, .18, .5, 0xfffff0); box('cTail', -L / 2 - .02, .85, sd * .8, .06, .2, .5, 0xff3030); [4.0, -3.2].forEach(x => addGeo('cDark', new T.CylinderGeometry(.62, .62, .04, 22).rotateX(Math.PI / 2), x, .52, sd * (W / 2 + .01), 0x0c0c0d)); });
+  box('cGlass', L / 2 + .02, 2.1, 0, .05, 1.3, 2.0, 0xffffff); box('cGlass', -L / 2 - .02, 2.2, 0, .05, .8, 1.8, 0xffffff); box('cDark', 0, .5, 0, L - .4, .25, W - .3, 0x111); box('cChrome', 0, 3.25, 0, 3.0, .35, W - .6, 0xdfe3e6);
+  const out = {}; ['cBody', 'cGlass', 'cDark', 'cChrome', 'cHead', 'cTail'].forEach(k => { const b = B[k]; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); out[k] = g; });
+  stack.pop(); return {geo: out, L, W, wr: .52, wx: 3.6, wx2: -3.2, wheel: wheelGeo(.52, .36, 0xcfd3d6)};
+}
+const _bus = busModel(); _bus.geo.body = _bus.geo.cBody; const MODELS = {sedan: carModel('sedan'), suv: carModel('suv'), hatch: carModel('hatch'), bus: _bus};
+const bodyMats = {}; const carCols = [0xf4f4f2, 0xf4f4f2, 0xf4f4f2, 0xc6cacd, 0xc6cacd, 0x1c1d20, 0xa51f1f, 0x23439a, 0x676c73, 0xcdbb94, 0x2f6b4a, 0xe6b422];
+const bodyMat = c => bodyMats[c] || (bodyMats[c] = (() => { const m = new T.MeshStandardMaterial({color: c, vertexColors: true, metalness: .55, roughness: .28, envMap: cubeRT.texture, envMapIntensity: 1.3}); allMats.push(m); return m; })());
+const glassMatC = new T.MeshStandardMaterial({color: 0x0d151c, metalness: .9, roughness: .06, envMap: cubeRT.texture, envMapIntensity: 1.6}); allMats.push(glassMatC);
+const darkMatC = new T.MeshStandardMaterial({vertexColors: true, roughness: .75, metalness: .1}); allMats.push(darkMatC);
+const chromeMatC = new T.MeshStandardMaterial({vertexColors: true, roughness: .2, metalness: .95, envMap: cubeRT.texture, envMapIntensity: 1.4}); allMats.push(chromeMatC);
+const headMatC = new T.MeshStandardMaterial({vertexColors: true, emissive: 0xfff2c8, emissiveIntensity: .15, roughness: .2});
+const tailMatC = new T.MeshStandardMaterial({vertexColors: true, emissive: 0xff1a10, emissiveIntensity: .25, roughness: .3});
+const wheelMatC = new T.MeshStandardMaterial({vertexColors: true, roughness: .55, metalness: .3}); allMats.push(wheelMatC);
+function makeCar(kind, color){
+  const M = MODELS[kind], g = new T.Group();
+  const mk = (geo, mat, cast) => { const m = new T.Mesh(geo, mat); m.castShadow = cast !== false; m.receiveShadow = true; g.add(m); return m; };
+  mk(M.geo.body, bodyMat(color));
+  if (M.geo.cabin) mk(M.geo.cabin, [bodyMat(color), glassMatC]); else mk(M.geo.cGlass, glassMatC);
+  mk(M.geo.cDark, darkMatC); mk(M.geo.cChrome, chromeMatC); mk(M.geo.cHead, headMatC, false); mk(M.geo.cTail, tailMatC, false);
+  const wheels = []; const wp = kind === 'bus' ? [[M.wx, 1], [M.wx, -1], [M.wx2, 1], [M.wx2, -1]] : [[M.wx, 1], [M.wx, -1], [-M.wx, 1], [-M.wx, -1]];
+  wp.forEach(p => { const w = mk(M.wheel, wheelMatC); w.position.set(p[0], M.wr, p[1] * (M.W / 2 - .13)); if (p[1] < 0) w.scale.z = -1; wheels.push(w); });
+  g.userData = {kind, L: M.L, wr: M.wr, wheels}; return g;
+}
+
+/* ---------- traffic ---------- */
+const lanes = []; let simT = 0;
+const LTOT = 2 * (MAP + 10);
+function addLane(axis, fixed, dir, n, ave){
+  const lane = {axis, fixed, dir, cars: [], stops: []};
+  (axis === 'x' ? VR : HR).forEach(r => { const c = axis === 'x' ? r.x : r.z, half = r.w / 2 + 5.6; const S = dir > 0 ? c - half : c + half; lane.stops.push(dir > 0 ? S + MAP + 10 : MAP + 10 - S); });
+  for (let i = 0; i < n; i++){
+    let kind = rnd(); kind = ave && kind < .1 ? 'bus' : kind < .5 ? 'sedan' : kind < .75 ? 'suv' : 'hatch';
+    const g = makeCar(kind, pick(carCols)); scene.add(g);
+    lane.cars.push({s: (i + R(.1, .7)) * LTOT / n, v: 0, vmax: kind === 'bus' ? R(7, 9) : R(8.5, 12), len: MODELS[kind].L, g, kind});
+    lane.cars[lane.cars.length - 1].v = lane.cars[lane.cars.length - 1].vmax;
+  }
+  lanes.push(lane);
+}
+HR.forEach(r => { if (r.w > 12){ [-1.8, -5.4].forEach(o => addLane('x', r.z + o, 1, 7, true)); [1.8, 5.4].forEach(o => addLane('x', r.z + o, -1, 7, true)); } else { addLane('x', r.z - 2.2, 1, 4); addLane('x', r.z + 2.2, -1, 4); } });
+VR.forEach(v => { addLane('z', v.x + 2.2, 1, 4); addLane('z', v.x - 2.2, -1, 4); });
+function sigState(axis){ const t = simT % 28; if (axis === 'x') return t < 11 ? 'g' : t < 13.5 ? 'y' : 'r'; return t < 15 ? 'r' : t < 24 ? 'g' : t < 26.5 ? 'y' : 'r'; }
+function stepTraffic(dt){
+  simT += dt;
+  lanes.forEach(L => {
+    L.cars.sort((a, b) => b.s - a.s);
+    L.cars.forEach((c, i) => {
+      const lead = L.cars[i - 1]; let gap = lead ? lead.s - c.s - (lead.len + c.len) / 2 - 1.8 : 999;
+      if (lead && lead.s < c.s) gap = 999;
+      const st = sigState(L.axis);
+      L.stops.forEach(S => { const d = S - (c.s + c.len / 2); if (d > -.8 && d < 70){ if (st === 'r' || (st === 'y' && d > c.v * c.v / 8 + 2.5)) gap = Math.min(gap, d); } });
+      const vs = Math.sqrt(2 * 3.4 * Math.max(0, gap - 1.2)), tg = Math.min(c.vmax, vs);
+      c.v = tg > c.v ? Math.min(tg, c.v + 2.4 * dt) : Math.max(tg, c.v - 6.5 * dt);
+      c.s += c.v * dt; if (c.s > LTOT + 10){ c.s = -c.len - R(0, 6); c.v = c.vmax * .6; }
+      const p = L.dir > 0 ? -MAP - 10 + c.s : MAP + 10 - c.s;
+      if (L.axis === 'x'){ c.g.position.set(p, 0, L.fixed); c.g.rotation.y = L.dir > 0 ? 0 : Math.PI; } else { c.g.position.set(L.fixed, 0, p); c.g.rotation.y = L.dir > 0 ? -Math.PI / 2 : Math.PI / 2; }
+      c.g.position.y = .17 * 0;
+      const rot = c.v * dt / c.g.userData.wr; c.g.userData.wheels.forEach(w => { w.rotation.z -= rot; });
+    });
+  });
+  const ew = sigState('x'), ns = sigState('z'), nt = themeNight ? 1 : 0;
+  [['ew', ew], ['ns', ns]].forEach(a => ['r', 'y', 'g'].forEach(c => { tlMats[a[0] + '_' + c].emissiveIntensity = (a[1] === c ? 3.2 : .04); }));
+}
+// parked cars in driveways
+parkSlots.forEach(sl => { if (rnd() < .5){ const k = pick(['sedan', 'suv', 'hatch']); const g = makeCar(k, pick(carCols)); g.position.set(sl.x, .17, sl.z); g.rotation.y = sl.ry; scene.add(g); } });
+
+/* ---------- sky extras ---------- */
+const stars = (() => { const a = []; for (let i = 0; i < 900; i++){ const th = R(0, Math.PI * 2), el = R(.05, 1.4); a.push(Math.cos(th) * Math.cos(el) * 800, Math.sin(el) * 800, Math.sin(th) * Math.cos(el) * 800); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); const p = new T.Points(g, new T.PointsMaterial({color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: .0})); scene.add(p); return p; })();
+const cloudTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); for (let i = 0; i < 26; i++){ const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); const px = R(40, 216), py = R(40, 90), r = R(22, 48); const rg = x.createRadialGradient(px, py, 0, px, py, r); rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); } return new T.CanvasTexture(c); })();
+const clouds = []; for (let i = 0; i < 16; i++){ const s = new T.Sprite(new T.SpriteMaterial({map: cloudTex, transparent: true, opacity: .9, depthWrite: false, fog: false})); const sc = R(120, 240); s.scale.set(sc, sc * .5, 1); s.position.set(R(-500, 500), R(120, 220), R(-500, 200)); s.userData.sp = R(.6, 1.6); scene.add(s); clouds.push(s); }
+
+/* ---------- lights & themes ---------- */
+const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const sc = sun.shadow.camera; sc.left = -75; sc.right = 75; sc.top = 75; sc.bottom = -75; sc.near = 5; sc.far = 420; sun.shadow.bias = -.0004; sun.shadow.normalBias = .45;
+scene.add(sun); scene.add(sun.target);
+const hemi = new T.HemisphereLight(0xbfd8ff, 0x7a8a60, .4); scene.add(hemi);
+const TH = {
+  day: {top: 0x2e6fd2, mid: 0x6cb0f0, hor: 0xd3e8f8, gnd: 0x7d8c74, el: 50, az: 38, col: 0xfff1d8, I: 3.5, hI: .3, hS: 0xbfd8ff, hG: 0x7a8a60, fog: 0xcfe3f2, fD: .0030, exp: .95, env: 1.0, night: 0, cl: 1, clc: 0xffffff, sunPow: 1},
+  golden: {top: 0x3a5fa0, mid: 0xe89a6c, hor: 0xffd3a2, gnd: 0x5c4b40, el: 11, az: 62, col: 0xffa862, I: 3.0, hI: .4, hS: 0xffc9a0, hG: 0x5c4b40, fog: 0xf3c89c, fD: .0050, exp: 1.0, env: .9, night: 0, cl: .85, clc: 0xffd9bd, sunPow: 1.1},
+  night: {top: 0x02040e, mid: 0x08142e, hor: 0x1c2a50, gnd: 0x0a0f1c, el: 36, az: -42, col: 0x8fb0ff, I: .55, hI: .22, hS: 0x4a60a8, hG: 0x10141f, fog: 0x0b1430, fD: .0060, exp: 1.2, env: .4, night: 1, cl: 0, clc: 0x667799, sunPow: .4}
+};
+let theme = TH.day, themeNight = false, sunDirV = new T.Vector3(0, 1, 0);
+function setTheme(name){
+  theme = TH[name] || TH.day; themeNight = !!theme.night;
+  skyU.top.value.setHex(theme.top); skyU.mid.value.setHex(theme.mid); skyU.hor.value.setHex(theme.hor); skyU.gnd.value.setHex(theme.gnd);
+  const el = theme.el * Math.PI / 180, az = theme.az * Math.PI / 180; sunDirV.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+  skyU.sunDir.value.copy(sunDirV); skyU.sunCol.value.setHex(theme.col); skyU.sunPow.value = theme.sunPow;
+  sun.color.setHex(theme.col); sun.intensity = theme.I; hemi.color.setHex(theme.hS); hemi.groundColor.setHex(theme.hG); hemi.intensity = theme.hI;
+  scene.fog = new T.FogExp2(theme.fog, theme.fD); renderer.toneMappingExposure = theme.exp;
+  
+  updateEnv();
+  const n = themeNight ? 1 : 0;
+  MAT.winOn.emissiveIntensity = n ? 1.15 : 0; MAT.lamp.emissiveIntensity = n ? 3 : .0; headMatC.emissiveIntensity = n ? 3.2 : .12; tailMatC.emissiveIntensity = n ? 2.0 : .22;
+  signReq.forEach(s => { s.mat.emissiveIntensity = n ? .8 : 0; }); nightFX.visible = !!n; stars.material.opacity = n ? .85 : 0;
+  clouds.forEach(c => { c.material.opacity = theme.cl * .9; c.material.color.setHex(theme.clc); c.visible = theme.cl > 0; });
+}
+
+/* ---------- camera + pins ---------- */
+const camGoal = {p: new T.Vector3(0, 80, 160), t: new T.Vector3(0, 0, 0)}, camCur = {p: new T.Vector3(0, 220, 320), t: new T.Vector3(0, 0, 0)};
+let camSpeed = 1.2, mouseX = 0, mouseY = 0, shake = 0;
+addEventListener('pointermove', e => { mouseX = e.clientX / innerWidth - .5; mouseY = e.clientY / innerHeight - .5; });
+const pinsG = new T.Group(); scene.add(pinsG); let pins = [], focusPin = -1;
+function textSpriteP(txt, fg, bg){ const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = bg; x.beginPath(); x.arc(64, 64, 56, 0, 7); x.fill(); x.fillStyle = fg; x.font = '800 74px "Bricolage Grotesque", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 70); const s = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(c), transparent: true, depthTest: false})); s.scale.set(4.4, 4.4, 1); s.renderOrder = 10; return s; }
+function clearPins(){ pins.forEach(p => p.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); pinsG.clear(); pins = []; focusPin = -1; }
+function pinSpots(n){
+  const cand = anchors.filter(a => !a.apt && a.x > -52 && a.x < 104 && (Math.abs(a.z - 82) < 6 || Math.abs(a.z - 46) < 6)).sort((a, b) => a.x - b.x || a.z - b.z);
+  return cand.slice(0, n);
+}
+function spawnPins(n){
+  clearPins(); const cols = [0xe2552d, 0xf5b335, 0x8fb08c, 0x5aa0d8, 0x7a3fa8];
+  pinSpots(n).forEach((a, i) => {
+    const g = new T.Group(); g.position.set(a.x, 0, a.z); pinsG.add(g); const col = cols[i % 5];
+    const beam = new T.Mesh(new T.CylinderGeometry(.12, .5, a.y + 9, 12, 1, true), new T.MeshBasicMaterial({color: col, transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false})); beam.position.y = (a.y + 9) / 2; g.add(beam);
+    const head = new T.Group(); head.position.y = a.y + 6; g.add(head);
+    const ball = new T.Mesh(new T.SphereGeometry(1.9, 24, 18), new T.MeshStandardMaterial({color: col, roughness: .35, metalness: .2, emissive: col, emissiveIntensity: .35})); head.add(ball);
+    const tip = new T.Mesh(new T.ConeGeometry(1.5, 2.6, 24), ball.material); tip.rotation.x = Math.PI; tip.position.y = -2.2; head.add(tip);
+    const num = textSpriteP(String(i + 1), '#ffffff', '#17140f'); num.position.set(0, 0, 0); num.scale.set(2.6, 2.6, 1); head.add(num);
+    const ring = new T.Mesh(new T.RingGeometry(5, 5.5, 48), new T.MeshBasicMaterial({color: col, transparent: true, opacity: .8, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false})); ring.rotation.x = -Math.PI / 2; ring.position.y = .3; g.add(ring);
+    g.scale.setScalar(.001); pins.push({g, head, ring, a, born: performance.now() + i * 220, i});
+  });
+}
+const _c = new T.Vector3();
+function snapshots(n, w, h){
+  const out = []; const spots = pinSpots(n); if (!spots.length) return out;
+  const prPrev = renderer.getPixelRatio(), sz = new T.Vector2(); renderer.getSize(sz);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'), cam2 = new T.PerspectiveCamera(36, w / h, .5, 800), gl = renderer.domElement;
+  const sp = sun.position.clone(), st = sun.target.position.clone(); pinsG.visible = false;
+  renderer.setPixelRatio(1); renderer.setSize(Math.max(w, sz.x), Math.max(h, sz.y), false);
+  try {
+    spots.forEach(a => {
+      const fx = Math.sin(a.ry), fz = Math.cos(a.ry);
+      const rx = Math.cos(a.ry), rz = -Math.sin(a.ry);
+      cam2.position.set(a.x + fx * 30 + rx * 5, a.y * .5 + 8, a.z + fz * 30 + rz * 5); cam2.lookAt(a.x + rx * 1.6, a.y * .42, a.z + rz * 1.6);
+      sun.position.set(a.x + sunDirV.x * 160, sunDirV.y * 160, a.z + sunDirV.z * 160); sun.target.position.set(a.x, 0, a.z); sun.target.updateMatrixWorld();
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.render(scene, cam2);
+      ctx.drawImage(gl, 0, gl.height - h, w, h, 0, 0, w, h); out.push(cv.toDataURL('image/jpeg', .88));
+    });
+  } catch (e) { console.error('snapshot failed', e); }
+  sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); pinsG.visible = true;
+  renderer.setPixelRatio(prPrev); resize(); return out;
+}
+function frame(dt, t){
+  stepTraffic(dt);
+  clouds.forEach(c => { c.position.x += c.userData.sp * dt * 1.5; if (c.position.x > 600) c.position.x = -600; });
+  const k = 1 - Math.exp(-dt * camSpeed);
+  let gp = camGoal.p, gt = camGoal.t;
+  if (focusPin >= 0 && pins[focusPin]){ const a = pins[focusPin].a, fx = Math.sin(a.ry), fz = Math.cos(a.ry); gt = _c.set(a.x, a.y * .55, a.z); gp = new T.Vector3(a.x + fx * 36 + 9, a.y + 13, a.z + fz * 36); }
+  camCur.p.lerp(gp, k); camCur.t.lerp(gt, k);
+  camera.position.set(camCur.p.x + mouseX * 2.2, camCur.p.y - mouseY * 1.2, camCur.p.z); camera.lookAt(camCur.t);
+  sun.position.set(Math.round(camCur.t.x) + sunDirV.x * 160, sunDirV.y * 160, Math.round(camCur.t.z) + sunDirV.z * 160); sun.target.position.set(Math.round(camCur.t.x), 0, Math.round(camCur.t.z)); sun.target.updateMatrixWorld();
+  const now = performance.now();
+  pins.forEach(p => { const age = clamp((now - p.born) / 900), e = age < 1 ? 1 - Math.pow(1 - age, 3) : 1, bounce = age < 1 ? 1 + Math.sin(age * Math.PI) * .25 : 1; p.g.scale.setScalar(Math.max(.001, e * bounce * (focusPin === p.i ? 1.3 : 1))); p.head.position.y = p.a.y + 6 + Math.sin(t * 2 + p.i) * .6; p.head.rotation.y = t * 1.1; const rp = (t * .7 + p.i * .2) % 1; p.ring.scale.setScalar(.8 + rp * 1.4); p.ring.material.opacity = .8 * (1 - rp); });
+  renderer.render(scene, camera);
+}
+function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+setTheme('day');
+const clock = new T.Clock(); let running = true, pr = Math.min(devicePixelRatio, 1.75), slowN = 0;
+(function loop(){
+  if (running){
+    const raw = clock.getDelta(), dt = Math.min(raw, .05);
+    if (raw > .055) slowN++; else slowN = Math.max(0, slowN - 1);
+    if (slowN > 10 && pr > .5){ pr = Math.max(.5, pr * .8); renderer.setPixelRatio(pr); resize(); slowN = 0; }     // adaptive quality for slower GPUs
+    frame(dt, clock.elapsedTime);
+  }
+  requestAnimationFrame(loop);
+})();
+return {
+  renderer, camera, scene, setTheme, anchors, spawnPins, clearPins, setFocus: i => { focusPin = i; }, snapshots, MAP,
+  setGoal(p, t, speed){ camGoal.p.set(p[0], p[1], p[2]); camGoal.t.set(t[0], t[1], t[2]); if (speed) camSpeed = speed; },
+  snap(){ camCur.p.copy(camGoal.p); camCur.t.copy(camGoal.t); },
+  _dbg: {makeCar, carCols, scene, THREE: T},
+  info(){ return {draw: renderer.info.render.calls, tris: renderer.info.render.triangles, anchors: anchors.length, cars: lanes.reduce((n, l) => n + l.cars.length, 0)}; }
+};
+}
+
+/* ==========================================================
+   CONFIG — paste your n8n PRODUCTION webhook URL below.
+   (Edit it here in the code each time you move accounts.)
+   ========================================================== */
+const N8N_WEBHOOK_URL = "http://localhost:5678/webhook/property-finder";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = t => t * t * (3 - 2 * t);
+const fmtPKR = v => v == null ? '—' : v >= 1e7 ? 'PKR ' + (+(v / 1e7).toFixed(2)) + ' Crore' : v >= 1e5 ? 'PKR ' + (+(v / 1e5).toFixed(1)) + ' Lakh' : 'PKR ' + Math.round(v).toLocaleString('en-US');
+const cr = v => v == null ? '—' : v + ' Cr';
+const lerp3 = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+
+/* ---------- 3D town + camera rail ---------- */
+let world = null;
+function secs(){ return ['hero', 'how', 'search', 'results'].map(id => $('#' + id)).filter(e => e && e.offsetHeight > 0); }
+const POSE = {
+  hero: () => ({p: [-82, 30, 62], t: [-6, 3, -4]}),
+  how: (s) => { const r = s.getBoundingClientRect(), pr = clamp((innerHeight * .5 - r.top) / r.height), x = -95 + pr * 150; return {p: [x, 3.5, -9.8], t: [x + 42, 2.4, -3]}; },
+  search: () => ({p: [34, 36, 134], t: [32, 3, 80]}),
+  results: () => ({p: [-62, 44, 64], t: [24, 3, 64]})
+};
+function updateCamera(ts = 0){
+  if (!world) return;
+  const list = secs(), y = scrollY + innerHeight * .5;
+  const cs = list.map(e => { const r = e.getBoundingClientRect(); return {id: e.id, e, c: r.top + scrollY + (e.id === 'results' ? Math.min(r.height / 2, 460) : r.height / 2)}; });
+  if (!cs.length) return;
+  let a = cs[0], b = cs[0], f = 0;
+  if (y <= cs[0].c) a = b = cs[0]; else if (y >= cs[cs.length - 1].c) a = b = cs[cs.length - 1];
+  else for (let k = 0; k < cs.length - 1; k++) if (y >= cs[k].c && y < cs[k + 1].c){ a = cs[k]; b = cs[k + 1]; f = smooth((y - cs[k].c) / (cs[k + 1].c - cs[k].c)); break; }
+  const pa = POSE[a.id](a.e), pb = POSE[b.id](b.e), p = lerp3(pa.p, pb.p, f), t = lerp3(pa.t, pb.t, f);
+  const sway = (a.id === 'hero' || b.id === 'hero') ? (1 - f * (a.id === b.id ? 0 : 1)) : 0; p[0] += Math.sin(ts * .00018) * 10 * sway; p[2] += Math.cos(ts * .00014) * 4 * sway;
+  world.setGoal(p, t, a.id === 'how' && b.id === 'how' ? 5 : 2.2);
+}
+const veilEl = document.querySelector('.veil');
+function camLoop(ts){ updateCamera(ts); if (veilEl) veilEl.style.opacity = 1 - smooth(clamp(scrollY / (innerHeight * .75))); requestAnimationFrame(camLoop); }
+function setMode(name){
+  document.documentElement.dataset.mode = name; document.querySelectorAll('.themes button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
+  if (world) world.setTheme(name); try { localStorage.setItem('haveli-mode', name); } catch (_) {}
+}
+document.querySelectorAll('.themes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.t)));
+setTimeout(() => {
+  try { if (typeof THREE !== 'undefined') world = buildWorld($('#gl')); } catch (e) { console.error('3D init failed', e); }
+  let saved = null; try { saved = localStorage.getItem('haveli-mode'); } catch (_) {} if (saved && saved !== 'day') setMode(saved);
+  if (world){ updateCamera(0); world.snap(); const p = POSE.hero(); world.setGoal([p.p[0] - 60, 120, p.p[2] + 120], p.t, 1); world.snap(); requestAnimationFrame(camLoop); setTimeout(updateCamera, 50); }
+  setTimeout(() => $('#intro').classList.add('gone'), 400);
+}, 80);
+
+/* ============================================================
+   UI
+   ============================================================ */
+/* reveal tiles */
+const tiles = [...document.querySelectorAll('.tile')];
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ setTimeout(() => e.target.classList.add('in'), tiles.indexOf(e.target) % 3 * 120); io.unobserve(e.target); } }), {threshold: .15});
+tiles.forEach(t => io.observe(t));
+
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { $('#msg').value = c.textContent; $('#msg').focus(); }));
+
+/* pipeline */
+let timer = null;
+const stepNames = ['Understanding your brief…', 'Searching live listings…', 'Measuring real distances…', 'Checking affordability…', 'Comparing matches…', 'Writing your shortlist…'];
+const stNames = ['Requirement', 'Property search', 'Location', 'Budget', 'Comparison', 'Recommendation'];
+function setStage(s){
+  const nodes = [...document.querySelectorAll('.st')];
+  nodes.forEach((n, i) => n.className = 'st' + (s >= 6 || i < s ? ' done' : i === s ? ' run' : ''));
+  $('#fill').style.width = s < 0 ? '0' : s >= 6 ? '100%' : (s / 5 * 100) + '%';
+  $('#stageName').textContent = s < 0 ? 'idle' : s >= 6 ? 'complete' : stNames[s];
+  
+}
+function runPipeline(){ let i = 0; const step = () => { setStage(i); $('#status').className = 'status'; $('#status').textContent = stepNames[Math.min(i, 5)]; if (i < 5) i++; }; step(); timer = setInterval(step, 7000); }
+function stopPipeline(ok){ clearInterval(timer); setStage(ok ? 6 : -1); }
+
+/* request */
+$('#go').addEventListener('click', search);
+$('#demo').addEventListener('click', () => { stopPipeline(true); $('#status').className = 'status ok'; $('#status').textContent = 'Showing demo results (no workflow call).'; render(demoData()); revealResults(); });
+$('#msg').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) search(); });
+
+async function search(){
+  const message = $('#msg').value.trim(), st = $('#status');
+  if (!session){ showAuth('Please log in to search live listings.'); return; }
+  if (message.length < 8){ st.className = 'status err'; st.textContent = 'Please describe what you are looking for (city, size, budget…).'; return; }
+  if (N8N_WEBHOOK_URL.startsWith('PASTE_')){ st.className = 'status err'; st.textContent = 'Set N8N_WEBHOOK_URL in the code first (see the CONFIG block in the script).'; return; }
+  $('#go').disabled = true; runPipeline();
+  try {
+    const data = await api('search', {message});
+    if (data.authRequired) throw new Error('Session expired — please log in again.');
+    if (data.ok === false) throw new Error(data.message || 'Search failed.');
+    if (!Array.isArray(data.shortlist)) throw new Error('Unexpected response from workflow.');
+    stopPipeline(true); st.className = 'status ok'; st.textContent = data.found === false ? 'Search finished — nothing found.' : (data.fromCache ? 'Done (served instantly from cache).' : 'Done — your shortlist is ready.');
+    render(data); revealResults();
+  } catch (err) {
+    stopPipeline(false); st.className = 'status err';
+    st.textContent = (err instanceof TypeError)
+      ? 'Could not reach n8n (request blocked before it arrived). Check: 1) URL is the Production URL (/webhook/…, not /webhook-test/), 2) workflow is Published/Active, 3) Webhook node > Options > Allowed Origins (CORS) = *'
+      : (err.message || 'Something went wrong.');
+  } finally { $('#go').disabled = false; }
+}
+function revealResults(){ $('#navRes').style.display = ''; setTimeout(() => $('#results').scrollIntoView({behavior: 'smooth', block: 'start'}), 200); }
+
+/* render results */
+
+const ILL_COL = [['#e2552d', '#f5b335'], ['#8fb08c', '#17140f'], ['#f5b335', '#e2552d'], ['#bcd8e8', '#e2552d'], ['#17140f', '#f5b335']];
+function illu(kind, i){
+  const c = ILL_COL[i % 5], a = c[0], b = c[1];
+  const sky = '<defs><linearGradient id="g' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f6"/><stop offset="1" stop-color="#f3ead9"/></linearGradient></defs><rect width="400" height="400" fill="url(#g' + i + ')"/><circle cx="320" cy="70" r="34" fill="#f5c542" opacity=".9"/><rect y="300" width="400" height="100" fill="#8fb08c"/><rect y="340" width="400" height="60" fill="#6f9a6b"/>';
+  let s = '';
+  if (kind === 'tower') s = '<rect x="140" y="90" width="120" height="230" fill="#efe6d4"/><rect x="132" y="82" width="136" height="14" fill="' + a + '"/>' + [0, 1, 2, 3, 4].map(r => [0, 1, 2].map(q => '<rect x="' + (154 + q * 36) + '" y="' + (110 + r * 42) + '" width="22" height="26" fill="#6b94b0"/>').join('')).join('') + '<rect x="186" y="280" width="28" height="40" fill="' + b + '"/>';
+  else if (kind === 'plot') s = '<rect x="70" y="250" width="260" height="70" fill="#a9c58f" stroke="#fff" stroke-width="3"/>' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => '<rect x="' + (74 + k * 28) + '" y="232" width="6" height="40" fill="#17140f"/>').join('') + '<rect x="196" y="150" width="5" height="100" fill="#17140f"/><path d="M201 152h56l-12 16 12 16h-56z" fill="' + a + '"/>';
+  else if (kind === 'shop') s = '<rect x="90" y="170" width="220" height="150" fill="#efe6d4"/><rect x="82" y="160" width="236" height="16" fill="#17140f"/>' + [0, 1, 2, 3, 4, 5].map(k => '<path d="M' + (96 + k * 35) + ' 176h35l-6 34h-23z" fill="' + (k % 2 ? '#fff' : a) + '"/>').join('') + '<rect x="110" y="225" width="180" height="80" fill="#6b94b0"/><rect x="150" y="136" width="100" height="22" fill="' + b + '"/>';
+  else s = '<rect x="110" y="190" width="180" height="130" fill="#f3e9d2"/><path d="M94 196l106-84 106 84z" fill="' + a + '"/><rect x="236" y="130" width="22" height="46" fill="#8a5a3c"/><rect x="186" y="250" width="30" height="70" fill="' + b + '"/><rect x="130" y="220" width="36" height="34" fill="#6b94b0"/><rect x="234" y="220" width="36" height="34" fill="#6b94b0"/>';
+  return '<svg class="ill" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">' + sky + s + '<circle cx="70" cy="300" r="26" fill="#4e8a4a"/><rect x="66" y="320" width="8" height="22" fill="#6b4a2f"/></svg>';
+}
+const kindOf = t => { t = String(t || '').toLowerCase(); return /plot|land/.test(t) ? 'plot' : /flat|apartment|penthouse|building|tower/.test(t) ? 'tower' : /shop|office|commercial|warehouse/.test(t) ? 'shop' : 'house'; };
+function setView(v){
+  const box = $('#results'); box.classList.toggle('mapmode', v === 'map');
+  box.querySelectorAll('#viewbar button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (world) world.setFocus(-1); setTimeout(() => box.scrollIntoView({behavior: 'smooth', block: 'start'}), 60);
+}
+function render(d){
+  const r = d.requirements || {}, s = d.stats || {}, list = d.shortlist || [];
+  if (d.found === false || (!list.length && d.headline === 'Not found')){ renderNotFound(d); return; }
+  const picks = Object.fromEntries((d.picks || []).map(p => [p.id, p]));
+  const nPins = Math.min(list.length, 10), thumbs = world ? world.snapshots(nPins, 640, 480) : [];
+  const tags = [];
+  if (r.city) tags.push(r.city);
+  if (r.purpose) tags.push(r.purpose === 'rent' ? 'For rent' : 'For sale');
+  if (r.propertyType) tags.push(String(r.propertyType).replace(/-/g, ' '));
+  if (r.sizeMarla) tags.push(r.sizeMarla + ' marla');
+  if (r.maxPricePKR) tags.push('Under ' + fmtPKR(r.maxPricePKR) + (r.purpose === 'rent' ? ' / month' : ''));
+  else if (r.budgetMaxCrore) tags.push('Under ' + r.budgetMaxCrore + ' Cr');
+  if (r.minBeds) tags.push(r.minBeds + '+ beds');
+  (r.facilities || []).forEach(f => tags.push('Near ' + f));
+  if (d.fromCache) tags.push('⚡ from cache');
+
+  let h = `<div class="verdict"><span class="mono">Your shortlist</span><h2 style="margin-top:12px">${esc(d.headline)}</h2><p>${esc(d.summary)}</p>${d.sampleData ? '<p style="margin-top:12px;font-weight:700">⚠ These are SAMPLE listings (3D previews instead of photos), shown because the live listings service returned no data. Check the Apify token, credit and scraper run in n8n / Apify to get real listings with photos.</p>' : ''}<div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}${d.source ? `<span class="tag">${esc(d.source)}</span>` : ''}</div></div>
+  <div class="stats">${[['Listings scanned', s.scanned], ['City matches', s.cityMatches], ['Fit your size', s.specMatches], ['Within budget', s.afterBudget], ['Shortlisted', s.shortlisted]]
+    .filter(x => x[1] != null).map(x => `<div class="stat"><b data-n="${x[1]}">0</b><span>${x[0]}</span></div>`).join('')}</div>`;
+
+  if (!list.length){
+    const dbg = d.debug;
+    h += `<div class="panel empty"><h3>No matching properties</h3><p>Try a higher budget, a nearby marla size, or a different area.</p>${dbg ? `<div style="text-align:left;margin-top:18px;font-size:.85rem"><b>Why nothing was found</b><br>Listings returned by Zameen: <b>${esc(dbg.rowsFromZameen)}</b>${dbg.sourceError ? `<br><span style="color:var(--terra)">Source error: ${esc(dbg.sourceError)}</span>` : ''}<br>Search sent: <code style="word-break:break-all">${esc(JSON.stringify(dbg.sentToApify || {}))}</code></div>` : ''}</div>`;
+  } else {
+    h += `<div class="mapwin"><span class="mapcap mono">● Live 3D map · hover a home card to fly to its pin</span></div><div class="headcard"><span class="mono eyebrow">Pinned on the map</span><h2 class="sec-title" style="font-size:clamp(1.8rem,3.6vw,2.8rem)">The homes</h2><p class="sub">Numbered pins now hover over real houses in the 3D town behind this page. Hover a card to fly to its pin.</p></div><div class="list">`;
+    list.forEach((p, i) => {
+      const pk = picks[p.id] || {}, bcls = p.budget.status === 'within' ? 'within' : (p.budget.status === 'stretch' || p.budget.status === 'over') ? 'stretch' : 'unknown';
+      h += `<article class="prop" data-i="${i}" style="animation-delay:${i * .1}s">
+        <div class="media">${illu(kindOf(p.type || r.propertyType), i)}${p.image ? `<img class="real" src="${esc(p.image)}" alt="${esc(p.title)}" referrerpolicy="no-referrer" loading="lazy">` : (thumbs[i] ? `<img class="real thumb" src="${thumbs[i]}" alt="3D view of ${esc(p.title)}">` : '')}<span class="rk">${p.rank}</span><button class="fav${favIds.has(String(p.id)) ? ' on' : ''}" data-i="${i}" title="Save to favorites" type="button">♥</button>${p.image ? `<span class="live">LIVE PHOTO${p.photoCount ? ' · ' + p.photoCount : ''}</span>` : (thumbs[i] ? '<span class="live">3D VIEW</span>' : '')}</div>
+        <div class="pbody"><div class="score" style="--p:${p.scores.total}" data-v="${p.scores.total}%"></div>
+          <div class="price">${p.pricePKR != null ? esc(fmtPKR(p.pricePKR)) + (r.purpose === 'rent' ? ' <small>/ month</small>' : '') : (p.priceCr != null ? p.priceCr + ' <small>Crore PKR</small>' : '—')}</div>
+          <h4>${esc(p.title)}</h4><div class="loc">${esc(p.area)}, <span class="c">${esc(p.city)}</span></div>
+          <div class="specs">${p.marla != null ? `<span>${p.marla} marla</span>` : ''}${p.sqft ? `<span>${Math.round(p.sqft)} sq ft</span>` : ''}${p.type ? `<span>${esc(p.type)}</span>` : ''}${p.beds != null ? `<span>${p.beds} bed</span>` : ''}${p.baths != null ? `<span>${p.baths} bath</span>` : ''}${p.parking ? '<span>Parking</span>' : ''}${p.verified ? '<span>Verified</span>' : ''}</div>
+          <span class="bd ${bcls}">${esc(p.budget.label)}</span>
+          ${pk.why ? `<p class="why">${esc(pk.why)}</p>` : ''}
+          <ul class="pc">${(p.pros || []).map(x => `<li>${esc(x)}</li>`).join('')}${(p.cons || []).map(x => `<li class="c">${esc(x)}</li>`).join('')}</ul>
+          ${p.agency ? `<div class="agent-by">${esc(p.agency)}</div>` : ''}${p.url ? `<a class="view" href="${esc(p.url)}" target="_blank" rel="noopener">View live listing ↗</a>` : ''}
+        </div></article>`;
+    });
+    h += `</div>`;
+    const cols = list.slice(0, 4), facs = r.facilities || [];
+    const row = (label, fn, best, rawFn) => { const vals = cols.map(fn), b = best ? best(rawFn ? cols.map(rawFn) : vals) : -1; return `<tr><td>${esc(label)}</td>${vals.map((v, i) => `<td class="${i === b ? 'best' : ''}">${esc(v)}</td>`).join('')}</tr>`; };
+    const minIdx = a => { let m = Infinity, k = -1; a.forEach((v, i) => { const n = parseFloat(v); if (!isNaN(n) && n < m){ m = n; k = i; } }); return k; };
+    const maxIdx = a => { let m = -1, k = -1; a.forEach((v, i) => { const n = parseFloat(v); if (!isNaN(n) && n > m){ m = n; k = i; } }); return k; };
+    h += `<div class="headcard"><h2 class="sec-title" style="font-size:clamp(1.8rem,3.6vw,2.8rem);margin:0">Side by side</h2><p class="sub">The best value in each row is highlighted.</p></div>
+    <div class="table-wrap"><table><thead><tr><th></th>${cols.map(c => `<th>${esc(c.area)}</th>`).join('')}</tr></thead><tbody>
+      ${row('Price', c => c.pricePKR != null ? fmtPKR(c.pricePKR) : cr(c.priceCr), minIdx, c => c.pricePKR != null ? c.pricePKR : (c.priceCr != null ? c.priceCr * 1e7 : null))}${row('Size', c => c.marla != null ? c.marla + ' marla' : '—')}
+      ${row('Bedrooms', c => c.beds ?? 'Not listed', maxIdx)}${row('Bathrooms', c => c.baths ?? 'Not listed', maxIdx)}${row('Budget status', c => c.budget.label)}
+      ${facs.map(f => row('Distance · ' + f, c => { const x = (c.location.details || []).find(y => y.facility === f); return x && x.km != null ? x.km + ' km' : 'Not listed'; }, minIdx)).join('')}
+      ${row('Possession', c => c.possession ?? 'Not listed')}${row('Match score', c => c.scores.total + '%', maxIdx)}
+    </tbody></table></div>`;
+  }
+  const mi = d.missingInfo || [], fu = d.followUps || [];
+  h += `<div class="two"><div class="panel"><h3>Missing information</h3>${mi.length ? mi.map(m => `<div class="miss"><i>?</i><span>${esc(m.text)}</span></div>`).join('') : '<p style="color:var(--mut)">Nothing missing — all details were available.</p>'}</div>
+    <div class="panel"><h3>Refine your search</h3>${fu.length ? fu.map(q => `<button class="fu" type="button">${esc(q)}</button>`).join('') : '<p style="color:var(--mut)">Add more details above to narrow results further.</p>'}</div></div>`;
+
+  const mp = `<div class="mapfull" id="mapfull"><aside class="mappanel" id="mapPanel"><div class="mphead"><b>${list.length} homes on the map</b><small>Tap a home to fly to it</small></div>${list.map((p, i) => `<button class="mpi" data-i="${i}" type="button"><span class="mpn">${p.rank}</span><span class="mpt"><b>${esc(p.title)}</b><small>${esc(p.area)} · ${esc(p.pricePKR != null ? fmtPKR(p.pricePKR) : (p.priceCr != null ? p.priceCr + ' Cr' : ''))}</small></span><span class="mps">${p.scores.total}%</span></button>`).join('')}<button class="mpi mpall" id="mpAll" type="button">⟲ Show all pins</button></aside><div class="mapnote mono">● Live 3D map · pins hover over real houses</div></div>`;
+  h = `<div class="viewbar" id="viewbar"><button data-v="cards" class="on" type="button">▤ Cards</button><button data-v="map" type="button">🗺 3D map</button></div><div class="rmain">` + h + `</div>` + mp;
+  const box = $('#results'); box.classList.remove('mapmode'); box.innerHTML = h; box.style.display = 'block';
+  if (world && list.length) world.spawnPins(nPins);
+  let locked = -1;
+  box.querySelectorAll('#viewbar button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+  box.querySelectorAll('.mpi[data-i]').forEach(b => { const i = +b.dataset.i;
+    b.addEventListener('pointerenter', () => { if (world && locked < 0) world.setFocus(i); }); b.addEventListener('pointerleave', () => { if (world && locked < 0) world.setFocus(-1); });
+    b.addEventListener('click', () => { locked = locked === i ? -1 : i; box.querySelectorAll('.mpi[data-i]').forEach(x => x.classList.toggle('on', +x.dataset.i === locked)); if (world) world.setFocus(locked); }); });
+  const all = $('#mpAll'); if (all) all.addEventListener('click', () => { locked = -1; box.querySelectorAll('.mpi').forEach(x => x.classList.remove('on')); if (world) world.setFocus(-1); });
+  box.querySelectorAll('.fav').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); toggleFav(list[+b.dataset.i], b); }));
+  box.querySelectorAll('.prop').forEach(card => {
+    const i = +card.dataset.i, img = card.querySelector('img.real');
+    if (img) img.addEventListener('error', () => { const lv = card.querySelector('.live'); if (thumbs[i] && !img.classList.contains('thumb')){ img.classList.add('thumb'); img.src = thumbs[i]; if (lv) lv.textContent = '3D VIEW'; } else { img.remove(); if (lv) lv.remove(); } });
+    card.addEventListener('pointerenter', () => { if (world) world.setFocus(i); }); card.addEventListener('pointerleave', () => { if (world) world.setFocus(-1); });
+  });
+  box.querySelectorAll('.fu').forEach(b => b.addEventListener('click', () => { const m = $('#msg'); m.value = m.value.trim() + ' ' + b.textContent.replace('?', '.'); $('#search').scrollIntoView({behavior: 'smooth'}); m.focus(); }));
+  box.querySelectorAll('[data-n]').forEach(el => { const end = +el.dataset.n; let n = 0; const inc = Math.max(1, Math.ceil(end / 30)); const t = setInterval(() => { n = Math.min(end, n + inc); el.textContent = n; if (n >= end) clearInterval(t); }, 30); });
+}
+
+
+/* ============================================================
+   ACCOUNTS — login / sign up, history, favorites, admin
+   ============================================================ */
+let session = null, guest = false; const favIds = new Set();
+try { session = JSON.parse(localStorage.getItem('haveli-session') || 'null'); } catch (_) {}
+function saveSession(){ try { session ? localStorage.setItem('haveli-session', JSON.stringify(session)) : localStorage.removeItem('haveli-session'); } catch (_) {} }
+async function api(action, payload){
+  if (N8N_WEBHOOK_URL.startsWith('PASTE_')) throw new Error('CONFIG');
+  const res = await fetch(N8N_WEBHOOK_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({action, token: session ? session.token : null}, payload || {}))});
+  if (!res.ok) throw new Error('Server responded with ' + res.status);
+  const data = await res.json();
+  if (data && data.authRequired && session){ session = null; saveSession(); updateNav(); showAuth('Your session expired. Please log in again.'); }
+  return data;
+}
+const errHtml = e => e && e.message === 'CONFIG' ? '<p class="sub">Set <b>N8N_WEBHOOK_URL</b> in the code first (CONFIG block).</p>' : '<p class="sub">Could not reach the server: ' + esc(e && e.message) + '</p>';
+function toast(msg, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; $('#toast').appendChild(t); setTimeout(() => { t.style.transition = '.4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2800); }
+
+/* ---------- auth overlay ---------- */
+let authMode = 'login';
+function setAuthMode(m){
+  authMode = m; const su = m === 'signup';
+  document.querySelectorAll('#authTabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#fName').style.display = su ? '' : 'none'; $('#fPass2').style.display = su ? '' : 'none'; $('#aMeter').style.display = su ? '' : 'none';
+  $('#authTitle').textContent = su ? 'Create your account.' : 'Welcome back.';
+  $('#authLead').textContent = su ? 'Sign up free — save favorite homes and keep every search in one place.' : 'Log in to search live listings and see your saved homes.';
+  $('#authGoT').textContent = su ? 'Create account' : 'Log in'; $('#aPass').autocomplete = su ? 'new-password' : 'current-password'; $('#authMsg').textContent = '';
+}
+document.querySelectorAll('#authTabs button').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.m)));
+function showAuth(msg){ $('#auth').classList.remove('gone'); document.body.classList.add('locked'); if (msg){ $('#authMsg').className = 'auth-msg'; $('#authMsg').textContent = msg; } }
+function hideAuth(){ $('#auth').classList.add('gone'); document.body.classList.remove('locked'); }
+$('#aEye').addEventListener('click', () => { const p = $('#aPass'); p.type = p.type === 'password' ? 'text' : 'password'; });
+$('#aPass').addEventListener('input', () => {
+  const v = $('#aPass').value; let s = 0; if (v.length >= 6) s++; if (v.length >= 10) s++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v)) s++;
+  const lv = [['Too short', '#e2552d', 12], ['Weak', '#e2552d', 30], ['Okay', '#f5b335', 55], ['Good', '#8fb08c', 78], ['Strong', '#3f8a52', 100], ['Strong', '#3f8a52', 100]][v ? s : 0];
+  $('#aMeterBar').style.width = (v ? lv[2] : 0) + '%'; $('#aMeterBar').style.background = lv[1]; $('#aMeterL').textContent = v ? lv[0] : '';
+});
+async function submitAuth(){
+  const name = $('#aName').value.trim(), email = $('#aEmail').value.trim(), pass = $('#aPass').value, pass2 = $('#aPass2').value, msg = $('#authMsg'); msg.className = 'auth-msg';
+  const fail = t => { msg.textContent = t; };
+  if (authMode === 'signup' && name.length < 2) return fail('Please enter your full name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Please enter a valid email address.');
+  if (pass.length < 6) return fail('Password must be at least 6 characters.');
+  if (authMode === 'signup' && pass !== pass2) return fail('Passwords do not match.');
+  if (N8N_WEBHOOK_URL.startsWith('PASTE_')) return fail('Set N8N_WEBHOOK_URL in the code first (CONFIG block).');
+  $('#authGo').disabled = true; msg.textContent = authMode === 'signup' ? 'Creating your account…' : 'Logging in…';
+  try {
+    const d = await api(authMode, authMode === 'signup' ? {name, email, password: pass} : {email, password: pass});
+    if (!d.ok) return fail(d.message || 'Something went wrong.');
+    session = {token: d.token, user: d.user}; saveSession(); guest = false; hideAuth(); updateNav(); toast(d.message || 'Welcome!');
+    $('#aPass').value = ''; $('#aPass2').value = ''; loadFavIds();
+  } catch (e) { fail(e instanceof TypeError ? 'Could not reach n8n. Check the Production URL, that the workflow is Published, and CORS (*).' : (e.message || 'Something went wrong.')); }
+  finally { $('#authGo').disabled = false; }
+}
+$('#authGo').addEventListener('click', submitAuth);
+['aName', 'aEmail', 'aPass', 'aPass2'].forEach(id => $('#' + id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
+$('#guestBtn').addEventListener('click', () => { guest = true; hideAuth(); updateNav(); toast('Demo mode — log in to search live listings.'); });
+
+/* ---------- nav / user menu ---------- */
+function updateNav(){
+  const on = !!session; document.body.classList.toggle('out', !on);
+  $('#userbox').style.display = on ? 'block' : 'none';
+  const cta = $('#navCta'); cta.textContent = on ? 'Find a home' : 'Log in / Sign up'; cta.setAttribute('href', on ? '#search' : '#');
+  if (on){
+    const u = session.user; $('#uini').textContent = (u.name || '?')[0].toUpperCase(); $('#ushort').textContent = (u.name || '').split(' ')[0]; $('#uname').textContent = u.name; $('#uemail').textContent = u.email;
+    $('#urole').textContent = u.role; $('#adminLink').style.display = u.role === 'admin' ? 'block' : 'none';
+  }
+}
+$('#navCta').addEventListener('click', e => { if (!session){ e.preventDefault(); showAuth(); } });
+$('#ubtn').addEventListener('click', e => { e.stopPropagation(); $('#umenu').classList.toggle('open'); });
+addEventListener('click', e => { if (!e.target.closest('#userbox')) $('#umenu').classList.remove('open'); });
+$('#logoutBtn').addEventListener('click', async () => { try { await api('logout'); } catch (_) {} session = null; saveSession(); favIds.clear(); updateNav(); $('#umenu').classList.remove('open'); closePanels(); setAuthMode('login'); showAuth(); toast('Logged out.'); });
+document.querySelectorAll('#umenu [data-panel]').forEach(a => a.addEventListener('click', () => openPanel(a.dataset.panel)));
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closePanels(); $('#search').scrollIntoView({behavior: 'smooth'}); }));
+function closePanels(){ ['history', 'favorites', 'admin'].forEach(id => { $('#' + id).style.display = 'none'; }); }
+function openPanel(name){
+  closePanels(); $('#umenu').classList.remove('open'); $('#' + name).style.display = 'block';
+  ({history: loadHistory, favorites: loadFavs, admin: loadAdmin})[name]();
+  setTimeout(() => $('#' + name).scrollIntoView({behavior: 'smooth', block: 'start'}), 80);
+}
+
+/* ---------- panels ---------- */
+const when = ts => { try { return new Date(ts).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}); } catch (_) { return ts; } };
+const badge = s => s.cached ? '<span class="pill2 cache">⚡ cached</span>' : s.found ? '<span class="pill2 ok">Found ' + s.count + '</span>' : '<span class="pill2 no">Not found</span>';
+function searchRows(list, withUser){
+  return list.map(s => `<tr>${withUser ? `<td>${esc(s.name)}<br><span style="color:var(--mut);font-size:.8rem">${esc(s.email)}</span></td>` : ''}<td style="white-space:nowrap">${esc(when(s.ts))}</td><td style="max-width:300px">${esc(s.query)}</td><td style="text-transform:capitalize">${esc(s.city || '—')}</td><td>${badge(s)}</td><td>${s.top ? esc(s.top.title) + '<br><span style="color:var(--mut);font-size:.8rem">' + esc(s.top.priceText || '') + '</span>' : '—'}</td>${withUser ? '' : `<td><button class="again" data-q="${esc(s.query)}">Search again →</button></td>`}</tr>`).join('');
+}
+function statCards(arr){ return '<div class="stats">' + arr.map(a => `<div class="stat"><b>${esc(a[1])}</b><span>${esc(a[0])}</span></div>`).join('') + '</div>'; }
+async function loadHistory(){
+  const box = $('#historyBody'); box.innerHTML = '<p class="sub">Loading…</p>';
+  try {
+    const d = await api('history'); if (!d.ok){ box.innerHTML = '<p class="sub">' + esc(d.message) + '</p>'; return; }
+    const s = d.stats;
+    box.innerHTML = statCards([['Total searches', s.total], ['Found results', s.found], ['Not found', s.notFound], ['Success rate', s.successRate + '%']]) +
+      (d.history.length ? `<div class="tbl"><table><thead><tr><th>When</th><th>Your search</th><th>City</th><th>Result</th><th>Top pick</th><th></th></tr></thead><tbody>${searchRows(d.history, false)}</tbody></table></div>` : '<div class="panel empty"><h3>No searches yet</h3><p>Your searches will appear here.</p></div>');
+    box.querySelectorAll('.again').forEach(b => b.addEventListener('click', () => { $('#msg').value = b.dataset.q; closePanels(); $('#search').scrollIntoView({behavior: 'smooth'}); }));
+  } catch (e) { box.innerHTML = errHtml(e); }
+}
+async function loadFavIds(){ if (!session) return; try { const d = await api('favorites', {op: 'list'}); if (d.ok){ favIds.clear(); (d.favorites || []).forEach(f => favIds.add(String(f.id))); } } catch (_) {} }
+async function toggleFav(p, btn){
+  if (!session){ showAuth('Log in to save favorites.'); return; }
+  const id = String(p.id), on = favIds.has(id);
+  try {
+    const d = on ? await api('favorites', {op: 'remove', id}) : await api('favorites', {op: 'add', item: {id, title: p.title, area: p.area, city: p.city, type: p.type, purpose: p.purpose, pricePKR: p.pricePKR, marla: p.marla, beds: p.beds, baths: p.baths, image: p.image, url: p.url, score: p.scores && p.scores.total}});
+    if (!d.ok) throw new Error(d.message || 'Failed'); on ? favIds.delete(id) : favIds.add(id); if (btn) btn.classList.toggle('on', !on); toast(d.message || 'Done');
+  } catch (e) { toast(e.message === 'CONFIG' ? 'Set N8N_WEBHOOK_URL first' : 'Could not update favorites', true); }
+}
+async function loadFavs(){
+  const box = $('#favBody'); box.innerHTML = '<p class="sub">Loading…</p>';
+  try {
+    const d = await api('favorites', {op: 'list'}); if (!d.ok){ box.innerHTML = '<p class="sub">' + esc(d.message) + '</p>'; return; }
+    favIds.clear(); d.favorites.forEach(f => favIds.add(String(f.id)));
+    box.innerHTML = d.favorites.length ? '<div class="favgrid">' + d.favorites.map((f, i) => `<article class="favc"><div class="media">${illu(kindOf(f.type), i)}${f.image ? `<img class="real" src="${esc(f.image)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : ''}</div><div class="pbody"><div class="price" style="padding:0;font-size:1.6rem">${esc(fmtPKR(f.pricePKR))}</div><h4>${esc(f.title)}</h4><div class="loc">${esc(f.area || '')}, <span class="c">${esc(f.city || '')}</span></div>${f.url ? `<a class="view" href="${esc(f.url)}" target="_blank" rel="noopener">View live listing ↗</a>` : ''}<br><button class="rm" data-id="${esc(f.id)}">Remove</button></div></article>`).join('') + '</div>' : '<div class="panel empty"><h3>No favorites yet</h3><p>Tap the ♥ on any result to save it here.</p></div>';
+    box.querySelectorAll('.rm').forEach(b => b.addEventListener('click', async () => { await api('favorites', {op: 'remove', id: b.dataset.id}); toast('Removed from favorites.'); loadFavs(); }));
+    box.querySelectorAll('img.real').forEach(img => img.addEventListener('error', () => img.remove()));
+  } catch (e) { box.innerHTML = errHtml(e); }
+}
+async function loadAdmin(){
+  const box = $('#adminBody'); box.innerHTML = '<p class="sub">Loading…</p>';
+  try {
+    const d = await api('admin'); if (!d.ok){ box.innerHTML = '<div class="panel empty"><h3>' + esc(d.message) + '</h3></div>'; return; }
+    const s = d.stats, max = Math.max(1, ...s.byCity.map(c => c.count));
+    box.innerHTML = statCards([['Users', s.users], ['All searches', s.searches], ['Searches today', s.today], ['Success rate', s.successRate + '%'], ['Not found', s.notFound], ['Served from cache', s.cached]]) +
+      `<div class="bars"><h3>Searches by city</h3>${s.byCity.length ? s.byCity.map(c => `<div class="bar"><span>${esc(c.city)}</span><i style="width:${Math.max(4, c.count / max * 100)}%"></i><b>${c.count}</b></div>`).join('') : '<p class="sub">No data yet.</p>'}</div>
+      <h3 class="disp" style="font-size:1.5rem;margin:26px 0 12px">Users</h3><div class="tbl"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Searches</th></tr></thead><tbody>${d.users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><span class="pill2 ${u.role === 'admin' ? 'cache' : 'ok'}">${esc(u.role)}</span></td><td>${esc(when(u.createdAt))}</td><td>${u.searches}</td></tr>`).join('')}</tbody></table></div>
+      <h3 class="disp" style="font-size:1.5rem;margin:26px 0 12px">All searches</h3><div class="tbl"><table><thead><tr><th>User</th><th>When</th><th>Search</th><th>City</th><th>Result</th><th>Top pick</th></tr></thead><tbody>${searchRows(d.searches, true)}</tbody></table></div>`;
+  } catch (e) { box.innerHTML = errHtml(e); }
+}
+
+/* ---------- not found ---------- */
+function renderNotFound(d){
+  if (world) world.clearPins();
+  const dbg = d.debug, box = $('#results'), se = !!d.sourceError;
+  box.innerHTML = `<div class="nf"><div class="nfbig" ${se ? 'style="font-size:clamp(2.4rem,7vw,5.2rem)"' : ''}>${se ? 'Live listings unavailable' : 'Not found'}</div>
+    <p>${se ? 'The live listings service could not be reached, so nothing could be searched.' : 'Sorry, no property was found for this search.<br><span style="color:var(--mut);font-size:.95rem">Try a different city, area, size or budget.</span>'}</p>
+    ${se && d.fixHint ? `<div class="panel" style="max-width:640px;margin:0 auto 24px;text-align:left"><b style="color:var(--terra)">How to fix</b><p style="margin:8px 0 0;font-size:1rem">${esc(d.fixHint)}</p></div>` : ''}
+    <button class="btn" id="nfRetry" type="button">Try another search <span class="ar">↑</span></button>
+    ${dbg ? `<details ${se ? 'open' : ''}><summary>${se ? 'Technical details' : 'Why nothing was found'}</summary><p style="font-size:.85rem;margin:10px 0">Listings returned by Zameen: <b>${esc(dbg.rowsFromZameen)}</b>${dbg.sourceError ? '<br><span style="color:var(--terra)">Source error: ' + esc(dbg.sourceError) + '</span>' : ''}<br>Search sent: <code style="word-break:break-all">${esc(JSON.stringify(dbg.sentToApify || {}))}</code></p></details>` : ''}</div>`;
+  box.style.display = 'block'; $('#nfRetry').addEventListener('click', () => { $('#msg').focus(); $('#search').scrollIntoView({behavior: 'smooth'}); });
+}
+
+/* ---------- start-up ---------- */
+(function boot(){
+  setAuthMode('login'); updateNav();
+  if (!session){ showAuth(); } else { hideAuth(); loadFavIds(); }
+})();
+
+/* demo data — only used by the "Preview demo" button */
+/*DEMO_FN*/
+
+function demoData(){
+  const det = (a, b, c) => [{facility: 'schools', name: 'School', km: a, label: a <= .5 ? 'Walking distance' : a <= 1 ? 'Very close' : 'Short drive', score: a <= .5 ? 100 : a <= 1 ? 85 : 65}];
+  const mk = (rank, id, title, area, price, marla, beds, baths, par, poss, bstat, blabel, head, km, sc, pros, cons) => ({
+    rank, id, title, area, city: 'lahore', priceCr: price, marla, beds, baths, parking: par, possession: poss,
+    budget: {status: bstat, label: blabel, headroomCr: head}, location: {score: sc[1], details: det(km)},
+    scores: {budget: sc[0], location: sc[1], spec: sc[2], completeness: sc[3], total: sc[4]}, pros, cons, missing: []
+  });
+  return {
+    success: true, headline: 'We found 5 strong matches for you',
+    summary: 'Top pick is the Modern 5 Marla Family House in Bahria Town at 1.85 Cr — within budget with a school only 0.4 km away.',
+    requirements: {city: 'lahore', sizeMarla: 5, propertyType: 'house', budgetMaxCrore: 2, facilities: ['schools']},
+    stats: {scanned: 17, cityMatches: 14, specMatches: 12, afterBudget: 10, shortlisted: 5},
+    shortlist: [
+      mk(1, 'LHR-101', 'Modern 5 Marla Family House', 'Bahria Town', 1.85, 5, 3, 3, true, 'Ready', 'within', 'Within budget', .15, .4, [92, 100, 100, 100, 97], ['Within budget — 0.15 Cr to spare', 'School only 0.4 km away', 'Exact 5 marla match'], []),
+      mk(2, 'LHR-106', '5 Marla Smart Home', 'Park View City', 1.72, 5, 3, 3, true, 'Ready', 'within', 'Within budget', .28, .5, [100, 100, 100, 100, 100], ['Within budget — 0.28 Cr to spare', 'School only 0.5 km away', 'Exact 5 marla match'], []),
+      mk(3, 'LHR-102', 'Corner 5 Marla Double Storey', 'Lake City', 1.95, 5, 4, 4, true, 'Ready', 'within', 'Within budget', .05, .8, [92, 85, 100, 100, 92], ['4 bedrooms', 'School 0.8 km away'], ['Only 0.05 Cr below budget cap']),
+      mk(4, 'LHR-105', 'Budget 5 Marla House', 'Al-Kabir Town', 1.35, 5, 3, 2, false, 'Ready', 'within', 'Within budget', .65, 1.2, [100, 65, 100, 86, 88], ['Within budget — 0.65 Cr to spare'], ['No parking listed', 'School is 1.2 km away']),
+      mk(5, 'LHR-109', '6 Marla Spacious House', 'Eden Gardens', 1.98, 6, 4, 3, true, 'Ready', 'within', 'Within budget', .02, .9, [92, 85, 70, 100, 86], ['Extra space — 6 marla', 'School 0.9 km away'], ['6 marla vs 5 requested'])
+    ],
+    picks: [{id: 'LHR-101', why: 'Best balance of price, size and a school within walking distance.'}, {id: 'LHR-106', why: 'Lowest price among exact-size matches with a nearby school.'}],
+    missingInfo: [{type: 'requirement', text: 'Do you have a preferred area or society? (optional)'}, {type: 'requirement', text: 'How many bedrooms do you need? (optional)'}],
+    followUps: ['Do you prefer a specific society such as Bahria Town?', 'Do you need 4 bedrooms?']
+  };
+}
+
+</script>
+</body>
+</html>
